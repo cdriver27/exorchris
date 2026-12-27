@@ -4,7 +4,7 @@ import { useAdmin } from "../state";
 import { spring } from "../motion";
 import { AdminTodoBell } from "./AdminTodoBell";
 
-const links = [
+const baseLinks = [
   { to: "/", label: "Home", end: true },
   { to: "/stats", label: "Stats", end: false },
   { to: "/awards", label: "Awards", end: false },
@@ -14,6 +14,11 @@ const links = [
 
 function Nav({ layoutId, className }: { layoutId: string; className: string }) {
   const reduce = useReducedMotion();
+  const admin = useAdmin();
+  const links = admin.unlocked
+    ? [...baseLinks, { to: "/traffic", label: "Traffic", end: false }]
+    : baseLinks;
+
   return (
     <nav className={className} aria-label="Sections">
       {links.map((link) => (

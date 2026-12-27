@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import type { Movie, MovieInput } from "../../shared/types";
 import { formatRating, formatWatch, titleSortKey } from "../../shared/format";
-import { createMovie, deleteMovie, updateMovie } from "../api";
+import { createMovie, deleteMovie, trackEvent, updateMovie } from "../api";
 import { spring } from "../motion";
 import { useAdmin, useMovies } from "../state";
 import { Poster } from "./Poster";
@@ -45,6 +45,13 @@ export function HomePage() {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const location = useLocation();
   const [openId, setOpenId] = useState<number | null>(null);
+
+  const openFilm = (id: number) => {
+    setOpenId(id);
+    if (!admin.authenticated) {
+      trackEvent({ eventType: "movie_click", path: "/", movieId: id });
+    }
+  };
   const [startEditing, setStartEditing] = useState(false);
   const [creating, setCreating] = useState(false);
 
@@ -353,13 +360,13 @@ export function HomePage() {
         {view === "grid" ? (
           <div className="grid">
             {visible.map((movie) => (
-              <Card key={movie.id} movie={movie} hidden={openId === movie.id} reduce={Boolean(reduce)} onOpen={() => setOpenId(movie.id)} />
+              <Card key={movie.id} movie={movie} hidden={openId === movie.id} reduce={Boolean(reduce)} onOpen={() => openFilm(movie.id)} />
             ))}
           </div>
         ) : (
           <div className="list">
             {visible.map((movie) => (
-              <button key={movie.id} type="button" className="row" onClick={() => setOpenId(movie.id)}>
+              <button key={movie.id} type="button" className="row" onClick={() => openFilm(movie.id)}>
                 <Poster movie={movie} layoutId={openId === movie.id ? undefined : `poster-${movie.id}`} className="thumb" />
                 <span className="row-copy">
                   <strong>{movie.title}</strong>

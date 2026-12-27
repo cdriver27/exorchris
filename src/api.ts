@@ -1,5 +1,8 @@
 import type {
   AboutCopy,
+  AnalyticsEventInput,
+  AnalyticsRange,
+  AnalyticsReport,
   Award,
   AwardInput,
   Movie,
@@ -140,4 +143,18 @@ export async function uploadPoster(dataUrl: string): Promise<string> {
   });
   const data = await parse<{ url: string }>(response);
   return data.url;
+}
+
+export function trackEvent(input: AnalyticsEventInput): void {
+  void fetch("/api/track", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+export async function fetchAnalytics(range: AnalyticsRange): Promise<AnalyticsReport> {
+  const response = await fetch(`/api/analytics?range=${encodeURIComponent(range)}`);
+  return parse<AnalyticsReport>(response);
 }
