@@ -36,8 +36,8 @@ export function mapMovie(row: MovieRow): Movie {
 }
 
 export async function listMovies(db: D1Database): Promise<Movie[]> {
-  const result = await db.prepare(`${SELECT} order by rank asc, id asc`).all<MovieRow>();
-  return (result.results ?? []).map(mapMovie);
+  const result = await db.prepare(`${SELECT} order by rating desc, rank asc, id asc`).all<MovieRow>();
+  return (result.results ?? []).map((row, index) => ({ ...mapMovie(row), rank: index + 1 }));
 }
 
 export async function getMovie(db: D1Database, id: number): Promise<Movie | null> {
@@ -112,8 +112,8 @@ export function parseMovieInput(body: unknown, count: number): MovieInput {
   };
 }
 
-async function idsInRankOrder(db: D1Database): Promise<number[]> {
-  const result = await db.prepare("select id from movies order by rank asc, id asc").all<{ id: number }>();
+async function idsInRatingOrder(db: D1Database): Promise<number[]> {
+  const result = await db.prepare("select id from movies order by rating desc, rank asc, id asc").all<{ id: number }>();
   return (result.results ?? []).map((row) => Number(row.id));
 }
 
@@ -127,13 +127,6 @@ async function writeOrder(db: D1Database, ids: number[]): Promise<void> {
     ...ids.map((id, index) => db.prepare("update movies set rank = ? where id = ?").bind(index + 1, id)),
   ];
   await db.batch(statements);
-}
-
-function place(ids: number[], id: number, rank: number): number[] {
-  const next = ids.filter((item) => item !== id);
-  const index = Math.max(0, Math.min(next.length, rank - 1));
-  next.splice(index, 0, id);
-  return next;
 }
 
 export async function createMovie(db: D1Database, input: MovieInput): Promise<Movie> {
@@ -156,7 +149,7 @@ export async function createMovie(db: D1Database, input: MovieInput): Promise<Mo
     .first<{ id: number }>();
   if (!inserted) throw new HttpError(500, "Could not save that film.");
   const id = Number(inserted.id);
-  await writeOrder(db, place(await idsInRankOrder(db), id, input.rank));
+  await writeOrder(db, await idsInRatingOrder(db));
   const movie = await getMovie(db, id);
   if (!movie) throw new HttpError(500, "Could not read that film back.");
   return movie;
@@ -182,7 +175,7 @@ export async function updateMovie(db: D1Database, id: number, input: MovieInput)
       id,
     )
     .run();
-  await writeOrder(db, place(await idsInRankOrder(db), id, input.rank));
+  await writeOrder(db, await idsInRatingOrder(db));
   const movie = await getMovie(db, id);
   if (!movie) throw new HttpError(500, "Could not read that film back.");
   return movie;
@@ -192,7 +185,7 @@ export async function deleteMovie(db: D1Database, id: number): Promise<void> {
   const existing = await getMovie(db, id);
   if (!existing) throw new HttpError(404, "That film is not in the ledger.");
   await db.prepare("delete from movies where id = ?").bind(id).run();
-  await writeOrder(db, await idsInRankOrder(db));
+  await writeOrder(db, await idsInRatingOrder(db));
 }
 
 export async function getAbout(db: D1Database): Promise<{ body: string; updatedAt: string | null }> {
