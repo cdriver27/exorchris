@@ -289,28 +289,32 @@ export function AwardsPage() {
       ) : null}
 
       <section className="awards-section" aria-label="Top honors">
-
-        <div className="honors-grid">
+        <div className="awards-grid">
           {honorsList.map(({ key, label, movie, empty }) => (
-            <article key={key} className="honor-col">
-              <span className="honor-label">{label}</span>
+            <article key={key} className={movie ? "award-item" : "award-item award-item-tbd"}>
               {movie ? (
-                <div className="honor-body">
-                  <div className="honor-poster">
-                    <Poster movie={movie} />
-                  </div>
-                  <div className="honor-info">
-                    <h3 className="honor-movie-title">{movie.title}</h3>
-                    <div className="honor-score">
-                      <span className="honor-rating">{formatRating(movie.rating)}</span>
-                      <span className="honor-rating-max">/ 10</span>
-                    </div>
-                    <span className="honor-date">Oct {movie.octoberDay}, {movie.watchYear}</span>
-                  </div>
+                <div className="award-poster">
+                  <Poster movie={movie} />
                 </div>
               ) : (
-                <p className="honor-empty">{empty}</p>
+                <div className="award-poster award-poster-empty" aria-hidden="true" />
               )}
+              <div className="award-meta">
+                <span className="award-cat-title">{label}</span>
+                {movie ? (
+                  <>
+                    <h3 className="award-movie-title">{movie.title}</h3>
+                    <div className="award-score-line">
+                      <span className="award-rating">{formatRating(movie.rating)}</span>
+                      <span className="award-rating-max">/ 10</span>
+                      <span className="award-sep" aria-hidden="true">·</span>
+                      <span className="award-date">Oct {movie.octoberDay}</span>
+                    </div>
+                  </>
+                ) : (
+                  <p className="award-tbd-label">{empty}</p>
+                )}
+              </div>
             </article>
           ))}
         </div>
