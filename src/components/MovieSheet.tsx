@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { Movie, MovieInput } from "../../shared/types";
@@ -11,6 +11,7 @@ import { useAdmin } from "../state";
 type MovieSheetProps = {
   movie: Movie | null;
   creating: boolean;
+  startEditing?: boolean;
   count: number;
   onClose: () => void;
   onCreate: (input: MovieInput) => Promise<void>;
@@ -44,20 +45,20 @@ function toInput(movie: Movie): MovieInput {
   };
 }
 
-export function MovieSheet({ movie, creating, count, onClose, onCreate, onUpdate, onDelete }: MovieSheetProps) {
+export function MovieSheet({ movie, creating, startEditing = false, count, onClose, onCreate, onUpdate, onDelete }: MovieSheetProps) {
   const open = creating || movie != null;
   const reduce = useReducedMotion();
   const admin = useAdmin();
-  const [editing, setEditing] = useState(creating);
+  const [editing, setEditing] = useState(creating || startEditing);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const latestYear = movie?.watchYear ?? new Date().getFullYear();
 
   useEffect(() => {
-    setEditing(creating);
+    setEditing(creating || startEditing);
     setConfirming(false);
     setError(null);
-  }, [creating, movie?.id]);
+  }, [creating, startEditing, movie?.id]);
 
   useEffect(() => {
     if (!open) return;

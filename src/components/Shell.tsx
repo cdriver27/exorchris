@@ -2,6 +2,7 @@ import { NavLink } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { useAdmin } from "../state";
 import { spring } from "../motion";
+import { AdminTodoBell } from "./AdminTodoBell";
 
 const links = [
   { to: "/", label: "Home", end: true },
@@ -41,6 +42,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </NavLink>
         <div className="top-actions">
           <Nav layoutId="desk-line" className="desk-nav" />
+          <AdminTodoBell />
           <button
             type="button"
             className={admin.unlocked ? "lock on" : "lock"}

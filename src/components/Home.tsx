@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import type { Movie, MovieInput } from "../../shared/types";
 import { formatRating, formatWatch, titleSortKey } from "../../shared/format";
@@ -42,7 +43,9 @@ export function HomePage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(Boolean(initial.query));
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const location = useLocation();
   const [openId, setOpenId] = useState<number | null>(null);
+  const [startEditing, setStartEditing] = useState(false);
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
@@ -55,6 +58,22 @@ export function HomePage() {
     const search = params.toString();
     window.history.replaceState(null, "", search ? `/?${search}` : "/");
   }, [query, sort, view, year]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const editParam = params.get("edit");
+    if (!editParam || !movies) return;
+    const id = Number(editParam);
+    if (!Number.isInteger(id)) return;
+    if (movies.some((m) => m.id === id)) {
+      setCreating(false);
+      setOpenId(id);
+      setStartEditing(true);
+      params.delete("edit");
+      const next = params.toString();
+      window.history.replaceState(null, "", next ? `/?${next}` : "/");
+    }
+  }, [location.search, movies]);
 
   useEffect(() => {
     if (searchOpen) {
@@ -357,9 +376,11 @@ export function HomePage() {
         <MovieSheet
           movie={openMovie}
           creating={creating}
+          startEditing={startEditing}
           count={movies?.length ?? 0}
           onClose={() => {
             setOpenId(null);
+            setStartEditing(false);
             setCreating(false);
           }}
           onCreate={saveNew}

@@ -1,0 +1,256 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import type { Movie, Suggestion } from "../../shared/types";
+import { fetchSuggestions } from "../api";
+import { useAdmin, useMovies } from "../state";
+
+type MissingKind = "poster" | "score" | "description" | "runtime";
+type FilterTab = "all" | MissingKind | "suggestions";
+
+type MovieTodo = {
+  movie: Movie;
+  missing: MissingKind[];
+};
+
+const MISSING_LABELS: Record<MissingKind, string> = {
+  poster: "No poster",
+  score: "No score",
+  description: "No description",
+  runtime: "No runtime",
+};
+
+const TAB_LABELS: Record<FilterTab, string> = {
+  all: "All",
+  poster: "Poster",
+  score: "Score",
+  description: "Description",
+  runtime: "Runtime",
+  suggestions: "Suggestions",
+};
+
+function missingFields(movie: Movie): MissingKind[] {
+  const out: MissingKind[] = [];
+  if (!movie.posterUrl || !movie.posterUrl.trim()) out.push("poster");
+  if (movie.rating == null || Number.isNaN(movie.rating) || movie.rating <= 0) out.push("score");
+  if (!movie.description || !movie.description.trim()) out.push("description");
+  if (movie.runtimeMinutes == null || movie.runtimeMinutes <= 0) out.push("runtime");
+  return out;
+}
+
+export function AdminTodoBell() {
+  const admin = useAdmin();
+  const { movies } = useMovies();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<FilterTab>("all");
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!admin.unlocked) {
+      setOpen(false);
+      setSuggestions([]);
+      return;
+    }
+    let active = true;
+    fetchSuggestions()
+      .then((list) => {
+        if (active) setSuggestions(list);
+      })
+      .catch(() => {
+        if (active) setSuggestions([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [admin.unlocked, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(e: MouseEvent) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  const movieTodos = useMemo<MovieTodo[]>(() => {
+    const out: MovieTodo[] = [];
+    for (const movie of movies ?? []) {
+      const missing = missingFields(movie);
+      if (missing.length > 0) out.push({ movie, missing });
+    }
+    // Prioritize missing poster & score first, then newest year
+    out.sort((a, b) => {
+      const aPri = (a.missing.includes("poster") ? 4 : 0) + (a.missing.includes("score") ? 2 : 0) + (a.missing.includes("runtime") ? 1 : 0);
+      const bPri = (b.missing.includes("poster") ? 4 : 0) + (b.missing.includes("score") ? 2 : 0) + (b.missing.includes("runtime") ? 1 : 0);
+      if (bPri !== aPri) return bPri - aPri;
+      return b.movie.watchYear - a.movie.watchYear || a.movie.octoberDay - b.movie.octoberDay;
+    });
+    return out;
+  }, [movies]);
+
+  const counts = useMemo(() => {
+    const c: Record<FilterTab, number> = {
+      all: movieTodos.length + suggestions.length,
+      poster: 0,
+      score: 0,
+      description: 0,
+      runtime: 0,
+      suggestions: suggestions.length,
+    };
+    for (const item of movieTodos) {
+      for (const k of item.missing) c[k] += 1;
+    }
+    return c;
+  }, [movieTodos, suggestions]);
+
+  useEffect(() => {
+    if (tab !== "all" && counts[tab] === 0) {
+      setTab("all");
+    }
+  }, [counts, tab]);
+
+  if (!admin.unlocked) return null;
+
+  const total = counts.all;
+  const availableTabs: FilterTab[] = (["all", "poster", "score", "runtime", "description", "suggestions"] as FilterTab[]).filter(
+    (k) => k === "all" || counts[k] > 0,
+  );
+
+  const visibleMovies =
+    tab === "suggestions"
+      ? []
+      : tab === "all"
+        ? movieTodos
+        : movieTodos.filter((item) => item.missing.includes(tab));
+
+  const visibleSuggestions = tab === "all" || tab === "suggestions" ? suggestions : [];
+
+  function openMovieEdit(movieId: number) {
+    setOpen(false);
+    navigate(`/?edit=${movieId}`);
+  }
+
+  function openSuggestions() {
+    setOpen(false);
+    navigate("/suggest");
+  }
+
+  return (
+    <div className="todo-wrap" ref={wrapRef}>
+      <button
+        type="button"
+        className={open ? "todo-bell is-open" : "todo-bell"}
+        aria-label={total > 0 ? `Admin to-do (${total})` : "Admin to-do"}
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M18 8a6 6 0 1 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M10.3 20a2 2 0 0 0 3.4 0"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+        </svg>
+        {total > 0 ? (
+          <span className="todo-badge" aria-hidden="true">
+            {total > 999 ? "999+" : total}
+          </span>
+        ) : null}
+      </button>
+
+      {open ? (
+        <div className="todo-panel" role="dialog" aria-label="Admin to-do list">
+          <div className="todo-head">
+            <h2 className="todo-title">Admin To-Do</h2>
+            <span className="todo-count">{total} {total === 1 ? "item" : "items"}</span>
+          </div>
+
+          {availableTabs.length > 1 ? (
+            <div className="todo-tabs" role="tablist" aria-label="Filter to-do items">
+              {availableTabs.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === key}
+                  className={tab === key ? "todo-tab is-on" : "todo-tab"}
+                  onClick={() => setTab(key)}
+                >
+                  {TAB_LABELS[key]}
+                  <span className="todo-tab-num">{counts[key]}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          <div className="todo-list">
+            {total === 0 ? (
+              <p className="todo-empty">All caught up. Every film has a poster, score, runtime, and description.</p>
+            ) : (
+              <>
+                {visibleSuggestions.map((s) => (
+                  <button
+                    key={`sug-${s.id}`}
+                    type="button"
+                    className="todo-item"
+                    onClick={openSuggestions}
+                  >
+                    <div className="todo-item-top">
+                      <span className="todo-item-title">{s.title}</span>
+                      <span className="todo-item-date">Suggestion</span>
+                    </div>
+                    <div className="todo-item-tags">
+                      <span className="todo-tag todo-tag-sug">
+                        Suggested by {s.suggestedBy || "visitor"}
+                      </span>
+                    </div>
+                  </button>
+                ))}
+
+                {visibleMovies.map(({ movie, missing }) => (
+                  <button
+                    key={movie.id}
+                    type="button"
+                    className="todo-item"
+                    onClick={() => openMovieEdit(movie.id)}
+                  >
+                    <div className="todo-item-top">
+                      <span className="todo-item-title">{movie.title}</span>
+                      <span className="todo-item-date">Oct {movie.octoberDay}, {movie.watchYear}</span>
+                    </div>
+                    <div className="todo-item-tags">
+                      {missing.map((kind) => (
+                        <span key={kind} className={kind === "poster" || kind === "score" ? "todo-tag todo-tag-urgent" : "todo-tag"}>
+                          {MISSING_LABELS[kind]}
+                        </span>
+                      ))}
+                    </div>
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
