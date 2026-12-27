@@ -147,10 +147,10 @@ export function StatsPage() {
     });
 
     const tiers = [
-      { label: "9 – 10", sub: "All-timers", count: list.filter((m) => m.rating >= 9).length, tone: "tier-top" },
-      { label: "7 – 8.9", sub: "Strong watches", count: list.filter((m) => m.rating >= 7 && m.rating < 9).length, tone: "tier-good" },
-      { label: "5 – 6.9", sub: "Mixed bag", count: list.filter((m) => m.rating >= 5 && m.rating < 7).length, tone: "tier-mid" },
-      { label: "Under 5", sub: "Rough nights", count: list.filter((m) => m.rating < 5).length, tone: "tier-low" },
+      { label: "9 – 10", count: list.filter((m) => m.rating >= 9).length, tone: "tier-top" },
+      { label: "7 – 8.9", count: list.filter((m) => m.rating >= 7 && m.rating < 9).length, tone: "tier-good" },
+      { label: "5 – 6.9", count: list.filter((m) => m.rating >= 5 && m.rating < 7).length, tone: "tier-mid" },
+      { label: "Under 5", count: list.filter((m) => m.rating < 5).length, tone: "tier-low" },
     ];
 
     return { stats: yearStats, nights, tiers, totalCount: list.length };
@@ -164,7 +164,7 @@ export function StatsPage() {
   }, []);
 
   if (error) return <div className="wrap"><p className="form-error">{error}</p></div>;
-  if (!stats) return <div className="wrap"><p className="lede">Counting the nights…</p></div>;
+  if (!stats) return <div className="wrap"><p className="lede">Loading…</p></div>;
 
   const maxBar = Math.max(1, ...stats.histogram.map((b) => b.count));
   const peakScore = stats.histogram.reduce(
@@ -184,10 +184,6 @@ export function StatsPage() {
   const selectedDay =
     shownDayNum !== null ? calDays.find((d) => d.day === shownDayNum) ?? null : null;
   const pinnedDayFilms = pinnedDay !== null ? moviesByDay.get(pinnedDay) ?? [] : [];
-  const bestDay = calDays.reduce(
-    (best, d) => (d.count > 0 && d.average > best.average ? d : best),
-    calDays[0]
-  );
 
 
 
@@ -223,11 +219,11 @@ export function StatsPage() {
         <div>
           <div className="lbd-sec-head">
             <h2>Ratings</h2>
-            <span>
-              {hoveredBin
-                ? `Score ${hoveredBin.score} · ${hoveredBin.count} ${hoveredBin.count === 1 ? "film" : "films"}`
-                : `Average ${stats.average.toFixed(2)} / 10`}
-            </span>
+            {hoveredBin ? (
+              <span>
+                {hoveredBin.score} · {hoveredBin.count} {hoveredBin.count === 1 ? "film" : "films"}
+              </span>
+            ) : null}
           </div>
           <div
             className="lbd-hist"
@@ -264,7 +260,6 @@ export function StatsPage() {
         <div>
           <div className="lbd-sec-head">
             <h2>Milestones</h2>
-            <span>Highest &amp; Lowest</span>
           </div>
           <div className="lbd-milestones">
             {milestones.map((item) => (
@@ -300,22 +295,14 @@ export function StatsPage() {
               </svg>
             </div>
           </div>
-          <span className="lbd-readout">
-            {selectedDay ? (
-              <>
-                <strong>Oct {selectedDay.day}</strong>{" "}
-                {selectedDay.count > 0
-                  ? `· ${selectedDay.films.map((f) => `${f.title} (${formatRating(f.rating)})`).join(", ")}`
-                  : "· No films logged"}
-              </>
-            ) : bestDay && bestDay.count > 0 ? (
-              <>
-                Strongest night: <strong>Oct {bestDay.day}</strong> ({bestDay.average.toFixed(1)})
-              </>
-            ) : (
-              "Hover or tap a date"
-            )}
-          </span>
+          {selectedDay ? (
+            <span className="lbd-readout">
+              <strong>Oct {selectedDay.day}</strong>{" "}
+              {selectedDay.count > 0
+                ? `· ${selectedDay.films.map((f) => `${f.title} (${formatRating(f.rating)})`).join(", ")}`
+                : "· None"}
+            </span>
+          ) : null}
         </div>
 
         <div className="cal-heat-grid" onMouseLeave={() => setActiveDay(null)} role="list">
@@ -407,8 +394,7 @@ export function StatsPage() {
               </svg>
             </div>
             <span className="yr-bar-meta">
-              <b>{yearData.stats.total}</b> films · <b>{yearData.stats.hours.toFixed(1)}h</b> ·{" "}
-              <b>{yearData.stats.average.toFixed(2)}</b> avg
+              <b>{yearData.stats.hours.toFixed(1)}h</b> · <b>{yearData.stats.average.toFixed(2)}</b> avg
             </span>
           </div>
 
@@ -416,7 +402,6 @@ export function StatsPage() {
             <div>
               <div className="lbd-sec-head">
                 <h3>{currentYear === "all" ? "All-Time" : currentYear} Breakdown</h3>
-                <span>{yearData.totalCount} films rated</span>
               </div>
               <div className="tier-list">
                 {yearData.tiers.map((t) => {
@@ -425,7 +410,6 @@ export function StatsPage() {
                     <div className="tier-row" key={`${currentYear}-${t.label}`}>
                       <div className="tier-meta">
                         <strong>{t.label}</strong>
-                        <span>{t.sub}</span>
                       </div>
                       <div className="tier-track">
                         <div className={`tier-fill ${t.tone}`} style={{ width: `${pct}%` }} />
@@ -443,8 +427,7 @@ export function StatsPage() {
             <div>
               <div className="lbd-sec-head">
                 <h3>{currentYear === "all" ? "All-Time" : currentYear} Standouts</h3>
-                <span>Highest &amp; Lowest</span>
-              </div>
+                  </div>
               <div className="lbd-milestones lbd-milestones-two">
                 {yearData.stats.highest ? (
                   <PosterThumb movie={yearData.stats.highest} label={currentYear === "all" ? "Best Overall" : `Best of ${currentYear}`} />

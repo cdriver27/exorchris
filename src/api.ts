@@ -131,3 +131,13 @@ export async function deleteAward(id: number): Promise<void> {
   const response = await fetch(`/api/awards/${id}`, { method: "DELETE" });
   await parse<{ ok: boolean }>(response);
 }
+
+export async function uploadPoster(dataUrl: string): Promise<string> {
+  const response = await fetch("/api/posters", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ dataUrl }),
+  });
+  const data = await parse<{ url: string }>(response);
+  return data.url;
+}

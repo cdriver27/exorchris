@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { ChangeEvent, DragEvent, FormEvent } from "react";
 import type { MovieInput, PosterMatch } from "../../shared/types";
 import { formatRating } from "../../shared/format";
-import { lookupPoster } from "../api";
+import { lookupPoster, uploadPoster } from "../api";
 
 type MovieFormProps = {
   initial: MovieInput;
@@ -83,7 +83,8 @@ export function MovieForm({ initial, submitLabel, onSubmit, onCancel }: MovieFor
     setError(null);
     try {
       const dataUrl = await resizePosterFile(file);
-      patch({ posterUrl: dataUrl });
+      const url = await uploadPoster(dataUrl);
+      patch({ posterUrl: url });
       const kb = Math.round((dataUrl.length * 3) / 4 / 1024);
       setNote(`Uploaded ${file.name || "photo"} (${kb} KB)`);
     } catch (cause) {

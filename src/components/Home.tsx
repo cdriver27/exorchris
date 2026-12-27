@@ -108,7 +108,7 @@ export function HomePage() {
     copy.sort((a, b) => {
       if (sort === "chrono") return a.watchYear - b.watchYear || a.octoberDay - b.octoberDay;
       if (sort === "title") return titleSortKey(a.title).localeCompare(titleSortKey(b.title));
-      return a.rank - b.rank;
+      return b.rating - a.rating || a.rank - b.rank;
     });
     return copy;
   }, [movies, query, sort, year]);

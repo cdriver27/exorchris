@@ -118,11 +118,6 @@ export function AwardsPage() {
     [movieList, activeYear],
   );
 
-  const yearAvg = useMemo(() => {
-    if (yearMovies.length === 0) return null;
-    const sum = yearMovies.reduce((acc, m) => acc + m.rating, 0);
-    return sum / yearMovies.length;
-  }, [yearMovies]);
 
   const autoHonors = useMemo(() => {
     if (yearMovies.length === 0) {
@@ -284,17 +279,7 @@ export function AwardsPage() {
             </div>
           ) : null}
         </div>
-        {yearMovies.length > 0 ? (
-          <div className="yr-bar-meta">
-            <b>{yearMovies.length}</b> {yearMovies.length === 1 ? "night" : "nights"}
-            {yearAvg != null ? (
-              <>
-                {" · avg "}
-                <b>{formatRating(yearAvg)}</b>
-              </>
-            ) : null}
-          </div>
-        ) : null}
+
       </div>
 
       {error ? (
@@ -303,11 +288,7 @@ export function AwardsPage() {
         </p>
       ) : null}
 
-      <section className="awards-section" aria-label="Automatic honors">
-        <div className="awards-sec-head">
-          <h2>Automatic Honors</h2>
-          <span>Computed from {activeYear}</span>
-        </div>
+      <section className="awards-section" aria-label="Top honors">
 
         <div className="honors-grid">
           {honorsList.map(({ key, label, movie, empty }) => (
@@ -335,11 +316,7 @@ export function AwardsPage() {
         </div>
       </section>
 
-      <section className="awards-section" aria-label="Category awards">
-        <div className="awards-sec-head">
-          <h2>Category Awards</h2>
-          <span>{admin.unlocked ? "Admin editing unlocked" : `${activeYear} picks`}</span>
-        </div>
+      <section className="awards-section" aria-label="Awards list">
 
         {admin.unlocked ? (
           <div className="awards-admin">
