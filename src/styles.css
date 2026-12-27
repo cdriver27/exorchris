@@ -3606,3 +3606,89 @@ body,
 .todo-signout:hover {
   color: #e4a3a3;
 }
+
+/* === Tight Bottom Underline on Mobile Tabs (Option 3, zero font changes) === */
+.nav-link .nav-label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.desk-nav .nav-link .nav-label {
+  padding-bottom: 6px;
+}
+.desk-nav .nav-underline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  height: 2px;
+  border-radius: 1px;
+  background: #9086c1;
+}
+.tabbar .nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tabbar .nav-link .nav-label {
+  padding-bottom: 5px;
+}
+.tabbar .nav-underline {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  top: auto !important;
+  height: 2px !important;
+  border-radius: 1px !important;
+  background: #9086c1 !important;
+}
+
+/* === About Page Admin Edit === */
+.about-edit-bar {
+  margin-top: 28px;
+  display: flex;
+  justify-content: center;
+}
+.about-edit-form {
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.about-edit-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: "Inter", -apple-system, sans-serif;
+  font-size: 12px;
+  color: #9a9aa8;
+}
+.about-edit-form input,
+.about-edit-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #262630;
+  background: #111116;
+  color: #f0eff4;
+  font-family: "Inter", -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.about-edit-form input:focus,
+.about-edit-form textarea:focus {
+  outline: none;
+  border-color: #9086c1;
+}
+.about-edit-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 4px;
+}

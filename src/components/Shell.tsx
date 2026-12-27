@@ -19,12 +19,12 @@ function Nav({ layoutId, className }: { layoutId: string; className: string }) {
       {links.map((link) => (
         <NavLink key={link.to} to={link.to} end={link.end} className={({ isActive }) => (isActive ? "nav-link on" : "nav-link")}>
           {({ isActive }) => (
-            <>
-              <span>{link.label}</span>
+            <span className="nav-label">
+              {link.label}
               {isActive ? (
                 <motion.span layoutId={layoutId} className="nav-underline" transition={reduce ? { duration: 0.01 } : spring} />
               ) : null}
-            </>
+            </span>
           )}
         </NavLink>
       ))}
