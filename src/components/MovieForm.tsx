@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { ChangeEvent, FormEvent } from "react";
+import type { ChangeEvent, DragEvent, FormEvent } from "react";
 import type { MovieInput, PosterMatch } from "../../shared/types";
 import { formatRating } from "../../shared/format";
 import { lookupPoster } from "../api";
@@ -52,6 +52,7 @@ export function MovieForm({ initial, submitLabel, onSubmit, onCancel }: MovieFor
   const [busy, setBusy] = useState(false);
   const [looking, setLooking] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [matches, setMatches] = useState<PosterMatch[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -73,10 +74,11 @@ export function MovieForm({ initial, submitLabel, onSubmit, onCancel }: MovieFor
     setNote(bits.join(" · "));
   }
 
-  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
+  async function processFile(file: File) {
+    if (!file.type.startsWith("image/")) {
+      setError("Please drop an image file (JPG, PNG, or WebP).");
+      return;
+    }
     setUploading(true);
     setError(null);
     try {
@@ -89,6 +91,33 @@ export function MovieForm({ initial, submitLabel, onSubmit, onCancel }: MovieFor
     } finally {
       setUploading(false);
     }
+  }
+
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    await processFile(file);
+  }
+
+  function handleDragOver(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!dragging) setDragging(true);
+  }
+
+  function handleDragLeave(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    setDragging(false);
+  }
+
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    setDragging(false);
+    const file = event.dataTransfer.files?.[0];
+    if (file) void processFile(file);
   }
 
   function parsed(): MovieInput | string {
@@ -131,7 +160,7 @@ export function MovieForm({ initial, submitLabel, onSubmit, onCancel }: MovieFor
       const all = [result.best, ...result.alternatives].filter((item): item is PosterMatch => item != null);
       setMatches(all);
       if (result.best) applyMatch(result.best);
-      else setNote("No still turned up. Paste a poster URL or upload a photo.");
+      else setNote("No still turned up. Drop an image below or paste a poster URL.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Lookup failed.");
     } finally {
@@ -183,26 +212,62 @@ export function MovieForm({ initial, submitLabel, onSubmit, onCancel }: MovieFor
         <input inputMode="numeric" value={rankText} onChange={(event) => setRankText(event.target.value)} required />
       </label>
       <div className="span-2 find-row">
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
-          <button type="button" className="ghost" onClick={() => void findStill()} disabled={looking}>
-            {looking ? "Searching…" : "Find poster & runtime"}
-          </button>
-          <button
-            type="button"
-            className="ghost"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploading}
-          >
-            {uploading ? "Uploading…" : "Upload poster"}
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            style={{ display: "none" }}
-            onChange={(event) => void handleFileChange(event)}
-          />
+        <button type="button" className="ghost" onClick={() => void findStill()} disabled={looking}>
+          {looking ? "Searching…" : "Find poster & runtime"}
+        </button>
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => fileInputRef.current?.click()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              fileInputRef.current?.click();
+            }
+          }}
+          onDragOver={handleDragOver}
+          onDragEnter={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          style={{
+            marginTop: "10px",
+            padding: "14px 16px",
+            borderRadius: "8px",
+            border: dragging ? "1.5px dashed #9086c1" : "1px dashed #2e2e3a",
+            background: dragging ? "#171622" : "#101015",
+            color: dragging ? "#f0eff4" : "#9a9aa8",
+            fontSize: "13px",
+            textAlign: "center",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "12px",
+            transition: "border-color 120ms ease, background 120ms ease",
+          }}
+        >
+          {draft.posterUrl ? (
+            <img
+              src={draft.posterUrl}
+              alt=""
+              style={{ width: "36px", height: "54px", objectFit: "cover", borderRadius: "4px", flexShrink: 0 }}
+            />
+          ) : null}
+          <span>
+            {uploading
+              ? "Processing image…"
+              : dragging
+                ? "Drop poster image here"
+                : "Drop a poster image here, or tap to upload"}
+          </span>
         </div>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          style={{ display: "none" }}
+          onChange={(event) => void handleFileChange(event)}
+        />
         {note ? <p className="note">{note}</p> : null}
         {matches.length > 1 ? (
           <div className="matches">
