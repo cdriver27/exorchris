@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { Movie } from "../shared/types";
 import { fetchMovies, fetchSession, lockAdmin, unlockAdmin } from "./api";
 
+const PREVIEW_KEY = "exorchris_visitor_preview";
+
 type MoviesContextValue = {
   movies: Movie[] | null;
   error: string | null;
@@ -10,13 +12,16 @@ type MoviesContextValue = {
 
 type AdminContextValue = {
   unlocked: boolean;
+  authenticated: boolean;
   configured: boolean;
   ready: boolean;
   error: string | null;
   lockOpen: boolean;
   setLockOpen: (open: boolean) => void;
   unlock: (passcode: string) => Promise<void>;
+  toggleLock: () => void;
   lock: () => Promise<void>;
+  signOut: () => Promise<void>;
 };
 
 const MoviesContext = createContext<MoviesContextValue | null>(null);
@@ -25,11 +30,30 @@ const AdminContext = createContext<AdminContextValue | null>(null);
 export function AppState({ children }: { children: React.ReactNode }) {
   const [movies, setMovies] = useState<Movie[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [unlocked, setUnlocked] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [previewAsVisitor, setPreviewAsVisitor] = useState(() => {
+    try {
+      return sessionStorage.getItem(PREVIEW_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
   const [configured, setConfigured] = useState(false);
   const [ready, setReady] = useState(false);
   const [adminError, setAdminError] = useState<string | null>(null);
   const [lockOpen, setLockOpen] = useState(false);
+
+  const unlocked = authenticated && !previewAsVisitor;
+
+  const setPreview = useCallback((next: boolean) => {
+    setPreviewAsVisitor(next);
+    try {
+      if (next) sessionStorage.setItem(PREVIEW_KEY, "1");
+      else sessionStorage.removeItem(PREVIEW_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const reload = useCallback(async () => {
     try {
@@ -44,7 +68,7 @@ export function AppState({ children }: { children: React.ReactNode }) {
     void reload();
     void fetchSession()
       .then((session) => {
-        setUnlocked(session.unlocked);
+        setAuthenticated(session.unlocked);
         setConfigured(session.configured);
       })
       .catch(() => {
@@ -53,9 +77,16 @@ export function AppState({ children }: { children: React.ReactNode }) {
       .finally(() => setReady(true));
   }, [reload]);
 
+  const signOut = useCallback(async () => {
+    await lockAdmin();
+    setAuthenticated(false);
+    setPreview(false);
+  }, [setPreview]);
+
   const admin = useMemo<AdminContextValue>(
     () => ({
       unlocked,
+      authenticated,
       configured,
       ready,
       error: adminError,
@@ -65,7 +96,8 @@ export function AppState({ children }: { children: React.ReactNode }) {
         setAdminError(null);
         try {
           await unlockAdmin(passcode);
-          setUnlocked(true);
+          setAuthenticated(true);
+          setPreview(false);
           setLockOpen(false);
         } catch (cause) {
           const message = cause instanceof Error ? cause.message : "Could not unlock.";
@@ -73,12 +105,19 @@ export function AppState({ children }: { children: React.ReactNode }) {
           throw cause;
         }
       },
-      lock: async () => {
-        await lockAdmin();
-        setUnlocked(false);
+      toggleLock: () => {
+        if (unlocked) {
+          setPreview(true);
+        } else if (authenticated) {
+          setPreview(false);
+        } else {
+          setLockOpen(true);
+        }
       },
+      lock: signOut,
+      signOut,
     }),
-    [adminError, configured, lockOpen, ready, unlocked],
+    [adminError, authenticated, configured, lockOpen, ready, setPreview, signOut, unlocked],
   );
 
   return (

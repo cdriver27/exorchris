@@ -180,8 +180,20 @@ export function AdminTodoBell() {
       {open ? (
         <div className="todo-panel" role="dialog" aria-label="Admin to-do list">
           <div className="todo-head">
-            <h2 className="todo-title">Admin To-Do</h2>
-            <span className="todo-count">{total} {total === 1 ? "item" : "items"}</span>
+            <div className="todo-head-left">
+              <h2 className="todo-title">Admin To-Do</h2>
+              <span className="todo-count">{total} {total === 1 ? "item" : "items"}</span>
+            </div>
+            <button
+              type="button"
+              className="todo-signout"
+              onClick={() => {
+                setOpen(false);
+                void admin.signOut();
+              }}
+            >
+              Sign out
+            </button>
           </div>
 
           {availableTabs.length > 1 ? (

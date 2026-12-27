@@ -47,9 +47,18 @@ export async function getMovie(db: D1Database, id: number): Promise<Movie | null
 
 function cleanPoster(value: unknown): string | null {
   if (value == null || value === "") return null;
-  if (typeof value !== "string") throw new HttpError(400, "Poster URL must be a link.");
+  if (typeof value !== "string") throw new HttpError(400, "Poster URL must be a link or uploaded image.");
   const trimmed = value.trim();
   if (!trimmed) return null;
+  if (trimmed.startsWith("data:image/")) {
+    if (!/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) {
+      throw new HttpError(400, "Uploaded poster must be a JPG, PNG, or WebP image.");
+    }
+    if (trimmed.length > 450000) {
+      throw new HttpError(400, "Uploaded poster is too large. Try a smaller image.");
+    }
+    return trimmed;
+  }
   let url: URL;
   try {
     url = new URL(trimmed);

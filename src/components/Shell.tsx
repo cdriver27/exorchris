@@ -46,11 +46,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             className={admin.unlocked ? "lock on" : "lock"}
-            aria-label={admin.unlocked ? "Lock editing" : "Unlock editing"}
-            onClick={() => {
-              if (admin.unlocked) void admin.lock();
-              else admin.setLockOpen(true);
-            }}
+            aria-label={admin.unlocked ? "Switch to visitor view" : "Unlock editing"}
+            title={admin.unlocked ? "Switch to visitor view" : "Unlock editing"}
+            onClick={() => admin.toggleLock()}
           >
             <LockIcon open={admin.unlocked} />
           </button>
