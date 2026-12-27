@@ -390,7 +390,7 @@ export function StatsPage() {
           <div className="yr-bar">
             <div className="yr-select-wrap">
               <select
-                className="yr-select yr-select-lg"
+                className="yr-select"
                 aria-label="Select October year"
                 value={currentYear === "all" ? "all" : String(currentYear)}
                 onChange={(e) => setSelectedYear(e.target.value === "all" ? "all" : Number(e.target.value))}

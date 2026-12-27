@@ -22,16 +22,16 @@ const DEFAULT_CATEGORIES = [
 
 const CATEGORY_HINTS: Record<string, string> = {
   "Best Kill": "Most creative, brutal, or unforgettable demise.",
-  "Best Jump Scare": "The one that actually made me flinch.",
-  "Most Unhinged": "shocked, apalled, confused, and horrified all at once.",
+  "Best Jump Scare": "The one that actually made you flinch.",
+  "Most Unhinged": "Completely lost the plot in the best way.",
   "Best Villain / Monster": "Stole the whole movie.",
   "Best Atmosphere": "Pure dread from frame one.",
   "Best Practical Effects": "Real blood, latex, and craft.",
-  "Most Traumatizing Scene": "The moment I can't unsee.",
-  "So Bad It's Good": "Like watching a car crash.",
-  "Biggest Letdown": "Most hyped and most disappointing all at once.",
-  "Dumbest Character Decision": "\"I'm going to check out that strange noise.\"",
-  "Best Ending": "The one that saved it at the end.",
+  "Most Traumatizing Scene": "The moment you can't unsee.",
+  "So Bad It's Good": "A total trainwreck that somehow ruled.",
+  "Biggest Letdown": "Had all the hype and fumbled it.",
+  "Dumbest Character Decision": "\"Let's split up and check the basement.\"",
+  "Best Ending": "Stuck the landing when it mattered.",
   "Best Final Girl / Survivor": "Earned making it to the credits.",
 };
 
@@ -267,7 +267,7 @@ export function AwardsPage() {
           {years.length > 0 ? (
             <div className="yr-select-wrap">
               <select
-                className="yr-select yr-select-lg"
+                className="yr-select"
                 aria-label="Select year"
                 value={activeYear}
                 onChange={(e) => setSelectedYear(Number(e.target.value))}
