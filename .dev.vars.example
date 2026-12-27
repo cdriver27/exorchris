@@ -1,0 +1,2 @@
+ADMIN_PASSCODE=replace-with-a-long-passcode
+SESSION_SECRET=replace-with-a-long-random-string

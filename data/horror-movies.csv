@@ -1,0 +1,125 @@
+OCT DAY,YEAR,RATING,MOVIE,,Best To Worst,,
+1,2023,7.8,Saw 1,,1,10,Scream
+2,2023,8,Saw X,,2,10,The Shining
+3,2023,9.4,Sinister,,3,9.9,Halloween (1978)
+4,2023,8.6,skinamarink,,4,9.9,Obsession
+5,2023,6,The Blair Witch Project,,5,9.8,It
+6,2023,4.8,Terrifier 2,,6,9.8,Talk To Me
+7,2023,7,Killer Klowns From Outer Space,,7,9.8,Other Side of the Box
+8,2023,9.9,Halloween (1978),,8,9.8,A Quiet Place
+9,2023,9.8,It,,9,9.8,The Thing
+10,2023,9.3,It: Chapter 2,,10,9.7,Midsommar
+11,2023,7,Evil Dead Rise,,11,9.7,Psycho
+12,2023,9.8,Talk To Me,,12,9.6,Candyman (1992)
+13,2023,6.7,Friday the 13th,,13,9.6,Sinners
+14,2023,8.5,The Chair,,14,9.5,The Conjuring
+15,2023,7.3,Night Swim,,15,9.4,Sinister
+16,2023,9.8,Other Side of the Box,,16,9.4,The Exorcist
+17,2023,8.5,host,,17,9.3,It: Chapter 2
+18,2023,7.5,Hell House LLC,,18,9.3,Alien
+19,2023,9.7,Midsommar,,19,9.3,Hokum (2026) 
+20,2023,3.9,Slotherhouse,,20,9.1,Hereditary
+21,2023,10,Scream,,21,9,Creep
+22,2023,3,the gillymuck,,22,9,American werewolf in London
+23,2023,5.5,Lippy,,23,9,Oddity
+24,2023,6.5,The rizzle,,24,9,Scooby Doo and The Witches Ghost
+25,2023,8,Grave Encounters,,25,9,Wallace and Gromit Curse of the Were-Rabbit
+26,2023,8.7,It Follows,,26,8.9,The Lost Boys
+27,2023,8.5,FNAF,,27,8.8,Tucker and Dale vs Evil
+28,2023,6.6,Hole in The Ground,,28,8.7,It Follows
+29,2023,7.3,Evil Dead 2013,,29,8.7,Smile 2
+30,2023,5.7,Polaroid,,30,8.7,Terrifier
+31,2023,7.6,Trick R Treat,,31,8.7,Bring Her Back
+1,2024,10,The Shining,,32,8.7,Lake Mungo
+2,2024,9.4,The Exorcist,,33,8.6,skinamarink
+3,2024,9.3,Alien,,34,8.6,The Babadook
+4,2024,9.1,Hereditary,,35,8.5,The Chair
+5,2024,9,Creep,,36,8.5,host
+6,2024,8.7,Smile 2,,37,8.5,FNAF
+7,2024,8.7,Terrifier,,38,8.5,Halloween H20
+8,2024,8.6,The Babadook,,39,8.5,Corpse Bride
+9,2024,8.5,Halloween H20,,40,8.4,Coraline
+10,2024,8.4,Coraline,,41,8.4,Creepshow
+11,2024,8.3,Taking of Deborah Logan,,42,8.4,The Sixth Sense 
+12,2024,8.2,Poltergeist,,43,8.3,Taking of Deborah Logan
+13,2024,8,Haunt,,44,8.3,Resident Evil (2026) 
+14,2024,7.3,Devil,,45,8.3,I Know What You Did Last Summer
+15,2024,7.3,As Above So Below,,46,8.2,Poltergeist
+16,2024,7.2,Scream 2,,47,8,Saw X
+17,2024,7.1,Terrifier 3,,48,8,Grave Encounters
+18,2024,7,Monster House,,49,8,Haunt
+19,2024,7,I See You,,50,8,Caveat
+20,2024,7,Slumber Party Massacre,,51,8,Evil Dead 2 (1987)
+21,2024,6.9,X,,52,7.9,Misery
+22,2024,6.8,In a Violent Nature,,53,7.9,Halloween 2
+23,2024,6.7,The Mist,,54,7.9,Invasion of The Body Snatchers (1956) 
+24,2024,6,Hubie Halloween,,55,7.8,Saw 1
+25,2024,5.2,Child's Play,,56,7.8,Barbarian
+26,2024,5,Leprechaun,,57,7.8,Longlegs
+27,2024,4.9,The Texas Chainsaw Massacre (2003),,58,7.7,Hellraiser
+28,2024,4.4,Darkness Falls,,59,7.7,The Ruins
+29,2024,4,The Grudge,,60,7.6,Trick R Treat
+30,2024,2.3,The Jester,,61,7.5,Hell House LLC
+31,2024,1,V/H/S,,62,7.5,The Cabin in the Woods
+1,2025,7.5,The Cabin in the Woods,,63,7.5,Evil Dead (1981)
+2,2025,4.9,Pet Semetary,,64,7.5,Sleepaway Camp
+3,2025,8.8,Tucker and Dale vs Evil,,65,7.4,The Mothman Project
+4,2025,3,Malignant,,66,7.3,Night Swim
+5,2025,8.7,Bring Her Back,,67,7.3,Evil Dead 2013
+6,2025,6.8,Heretic,,68,7.3,Devil
+7,2025,9,American werewolf in London,,69,7.3,As Above So Below
+8,2025,6.6,Cabinet of Caligari,,70,7.3,Clayface
+9,2025,5.1,The Monkey,,71,7.2,Scream 2
+10,2025,8.7,Lake Mungo,,72,7.1,Terrifier 3
+11,2025,7.9,Misery,,73,7.1,The Substance
+12,2025,4.9,The Hills have eyes (2006),,74,7,Killer Klowns From Outer Space
+13,2025,9,Oddity,,75,7,Evil Dead Rise
+14,2025,9.8,A Quiet Place,,76,7,Monster House
+15,2025,9.7,Psycho,,77,7,I See You
+16,2025,5.6,The Strangers (2008),,78,7,Slumber Party Massacre
+17,2025,7.1,The Substance,,79,7,Weapons
+18,2025,9.5,The Conjuring,,80,7,The Descent 
+19,2025,9,Scooby Doo and The Witches Ghost,,81,6.9,X
+20,2025,9.6,Candyman (1992),,82,6.8,In a Violent Nature
+21,2025,5.8,Hell House LLC 2,,83,6.8,Heretic
+22,2025,4.9,Sinister 2,,84,6.8,Stopmotion
+23,2025,5.6,Jigsaw,,85,6.7,Friday the 13th
+24,2025,6.4,Scooby Doo (2002),,86,6.7,The Mist
+25,2025,7,Weapons,,87,6.6,Hole in The Ground
+26,2025,4.2,Freddy V Jason,,88,6.6,Cabinet of Caligari
+27,2025,7.8,Barbarian,,89,6.5,The rizzle
+28,2025,8.5,Corpse Bride,,90,6.5,The Mummy (2026)
+29,2025,6,Paranormal Activity,,91,6.4,Scooby Doo (2002)
+30,2025,7.8,Longlegs,,92,6.3,American Psycho
+31,2025,7.9,Halloween 2,,93,6.1,The Ward
+1,2026,9.8,The Thing,,94,6,The Blair Witch Project
+2,2026,7.7,Hellraiser,,95,6,Hubie Halloween
+3,2026,5.7,Savageland,,96,6,Paranormal Activity
+4,2026,8.3,Resident Evil (2026) ,,97,6,Event Horizon
+5,2026,7,The Descent ,,98,5.8,Hell House LLC 2
+6,2026,9,Wallace and Gromit Curse of the Were-Rabbit,,99,5.7,Polaroid
+7,2026,5.3,Mad God,,100,5.7,Savageland
+8,2026,8.4,Creepshow,,101,5.6,The Strangers (2008)
+9,2026,5.3,M3gan,,102,5.6,Jigsaw
+10,2026,1.6,Waterpark Shark,,103,5.5,Lippy
+11,2026,6.5,The Mummy (2026),,104,5.3,Mad God
+12,2026,7.4,The Mothman Project,,105,5.3,M3gan
+13,2026,9.3,Hokum (2026) ,,106,5.2,Child's Play
+14,2026,7.5,Evil Dead (1981),,107,5.1,The Monkey
+15,2026,7.9,Invasion of The Body Snatchers (1956) ,,108,5.1,Passenger
+16,2026,9.9,Obsession,,109,5,Leprechaun
+17,2026,8,Caveat,,110,5,Le Manior de Diable
+18,2026,6.1,The Ward,,111,4.9,The Texas Chainsaw Massacre (2003)
+19,2026,5.1,Passenger,,112,4.9,Pet Semetary
+20,2026,8.9,The Lost Boys,,113,4.9,The Hills have eyes (2006)
+21,2026,7.5,Sleepaway Camp,,114,4.9,Sinister 2
+22,2026,6.3,American Psycho,,115,4.8,Terrifier 2
+23,2026,8.3,I Know What You Did Last Summer,,116,4.4,Darkness Falls
+24,2026,5,Le Manior de Diable,,117,4.2,Freddy V Jason
+25,2026,7.7,The Ruins,,118,4,The Grudge
+26,2026,6.8,Stopmotion,,119,3.9,Slotherhouse
+27,2026,6,Event Horizon,,120,3,the gillymuck
+28,2026,9.6,Sinners,,121,3,Malignant
+29,2026,7.3,Clayface,,122,2.3,The Jester
+30,2026,8,Evil Dead 2 (1987),,123,1.6,Waterpark Shark
+31,2026,8.4,The Sixth Sense ,,124,1,V/H/S
