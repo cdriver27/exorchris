@@ -68,7 +68,7 @@ export function StatsPage() {
   const [activeDay, setActiveDay] = useState<number | null>(null);
   const [pinnedDay, setPinnedDay] = useState<number | null>(null);
   const [calYear, setCalYear] = useState<number | "all">("all");
-  const [selectedYear, setSelectedYear] = useState<number | null>(null);
+  const [selectedYear, setSelectedYear] = useState<number | "all">("all");
 
   const yearsDesc = useMemo(() => {
     const set = new Set((movies ?? []).map((m) => m.watchYear));
@@ -99,7 +99,7 @@ export function StatsPage() {
     });
   }, [moviesByDay]);
 
-  const currentYear = selectedYear ?? yearsDesc[0] ?? null;
+  const currentYear: number | "all" | null = selectedYear === "all" ? "all" : (selectedYear ?? yearsDesc[0] ?? null);
 
   const milestones = useMemo(() => {
     if (!movies || movies.length === 0) return [];
@@ -128,7 +128,7 @@ export function StatsPage() {
 
   const yearData = useMemo(() => {
     if (!movies || currentYear === null) return null;
-    const list = movies.filter((m) => m.watchYear === currentYear);
+    const list = currentYear === "all" ? movies : movies.filter((m) => m.watchYear === currentYear);
     if (list.length === 0) return null;
     const yearStats = buildStats(list);
     const byDay = new Map<number, Movie[]>();
@@ -394,9 +394,10 @@ export function StatsPage() {
               <select
                 className="yr-select yr-select-lg"
                 aria-label="Select October year"
-                value={String(currentYear)}
-                onChange={(e) => setSelectedYear(Number(e.target.value))}
+                value={currentYear === "all" ? "all" : String(currentYear)}
+                onChange={(e) => setSelectedYear(e.target.value === "all" ? "all" : Number(e.target.value))}
               >
+                <option value="all">All Years</option>
                 {yearsDesc.map((y) => (
                   <option key={y} value={y}>
                     {y}
@@ -416,7 +417,7 @@ export function StatsPage() {
           <div className="lbd-two-col">
             <div>
               <div className="lbd-sec-head">
-                <h3>{currentYear} Breakdown</h3>
+                <h3>{currentYear === "all" ? "All-Time" : currentYear} Breakdown</h3>
                 <span>{yearData.totalCount} films rated</span>
               </div>
               <div className="tier-list">
@@ -443,16 +444,16 @@ export function StatsPage() {
 
             <div>
               <div className="lbd-sec-head">
-                <h3>{currentYear} Standouts</h3>
+                <h3>{currentYear === "all" ? "All-Time" : currentYear} Standouts</h3>
                 <span>Highest &amp; Lowest</span>
               </div>
               <div className="lbd-milestones lbd-milestones-two">
                 {yearData.stats.highest ? (
-                  <PosterThumb movie={yearData.stats.highest} label={`Best of ${currentYear}`} />
+                  <PosterThumb movie={yearData.stats.highest} label={currentYear === "all" ? "Best Overall" : `Best of ${currentYear}`} />
                 ) : null}
                 {yearData.stats.lowest &&
                 yearData.stats.lowest.id !== yearData.stats.highest?.id ? (
-                  <PosterThumb movie={yearData.stats.lowest} label={`Lowest of ${currentYear}`} />
+                  <PosterThumb movie={yearData.stats.lowest} label={currentYear === "all" ? "Lowest Overall" : `Lowest of ${currentYear}`} />
                 ) : null}
               </div>
             </div>
