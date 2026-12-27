@@ -67,7 +67,7 @@ export function StatsPage() {
   const [activeBin, setActiveBin] = useState<number | null>(null);
   const [activeDay, setActiveDay] = useState<number | null>(null);
   const [pinnedDay, setPinnedDay] = useState<number | null>(null);
-  const [calYear, setCalYear] = useState<number | "all">("all");
+  const [calYear, setCalYear] = useState<number | null>(null);
   const [selectedYear, setSelectedYear] = useState<number | "all" | null>(null);
 
   const yearsDesc = useMemo(() => {
@@ -75,10 +75,12 @@ export function StatsPage() {
     return [...set].sort((a, b) => b - a);
   }, [movies]);
 
+  const activeCalYear = calYear ?? yearsDesc[0] ?? null;
+
   const moviesByDay = useMemo(() => {
     const map = new Map<number, Movie[]>();
     for (const m of movies ?? []) {
-      if (calYear !== "all" && m.watchYear !== calYear) continue;
+      if (activeCalYear !== null && m.watchYear !== activeCalYear) continue;
       const arr = map.get(m.octoberDay) ?? [];
       arr.push(m);
       map.set(m.octoberDay, arr);
@@ -88,7 +90,7 @@ export function StatsPage() {
       map.set(k, arr);
     }
     return map;
-  }, [movies, calYear]);
+  }, [movies, activeCalYear]);
 
   const calDays = useMemo(() => {
     return Array.from({ length: 31 }, (_, i) => {
@@ -281,14 +283,12 @@ export function StatsPage() {
               <select
                 className="yr-select"
                 aria-label="Filter October calendar by year"
-                value={calYear === "all" ? "all" : String(calYear)}
+                value={activeCalYear !== null ? String(activeCalYear) : ""}
                 onChange={(e) => {
-                  const v = e.target.value;
-                  setCalYear(v === "all" ? "all" : Number(v));
+                  setCalYear(Number(e.target.value));
                   setPinnedDay(null);
                 }}
               >
-                <option value="all">All Years</option>
                 {yearsDesc.map((y) => (
                   <option key={y} value={y}>
                     {y}
@@ -305,14 +305,12 @@ export function StatsPage() {
               <>
                 <strong>Oct {selectedDay.day}</strong>{" "}
                 {selectedDay.count > 0
-                  ? calYear === "all"
-                    ? `· ${selectedDay.average.toFixed(1)} avg across ${selectedDay.count} ${selectedDay.count === 1 ? "film" : "films"}`
-                    : `· ${selectedDay.films.map((f) => `${f.title} (${formatRating(f.rating)})`).join(", ")}`
+                  ? `· ${selectedDay.films.map((f) => `${f.title} (${formatRating(f.rating)})`).join(", ")}`
                   : "· No films logged"}
               </>
             ) : bestDay && bestDay.count > 0 ? (
               <>
-                Strongest night: <strong>Oct {bestDay.day}</strong> ({bestDay.average.toFixed(1)}{calYear === "all" ? " avg" : ""})
+                Strongest night: <strong>Oct {bestDay.day}</strong> ({bestDay.average.toFixed(1)})
               </>
             ) : (
               "Hover or tap a date"
