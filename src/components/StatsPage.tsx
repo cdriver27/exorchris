@@ -68,7 +68,7 @@ export function StatsPage() {
   const [activeDay, setActiveDay] = useState<number | null>(null);
   const [pinnedDay, setPinnedDay] = useState<number | null>(null);
   const [calYear, setCalYear] = useState<number | "all">("all");
-  const [selectedYear, setSelectedYear] = useState<number | "all">("all");
+  const [selectedYear, setSelectedYear] = useState<number | "all" | null>(null);
 
   const yearsDesc = useMemo(() => {
     const set = new Set((movies ?? []).map((m) => m.watchYear));
