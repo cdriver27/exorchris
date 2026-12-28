@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { Movie, MovieInput } from "../../shared/types";
@@ -7,6 +7,7 @@ import { springSoft } from "../motion";
 import { Poster } from "./Poster";
 import { MovieForm } from "./MovieForm";
 import { useAdmin } from "../state";
+import { exportStoryCard } from "../storyCard";
 
 type MovieSheetProps = {
   movie: Movie | null;
@@ -51,12 +52,14 @@ export function MovieSheet({ movie, creating, startEditing = false, count, onClo
   const admin = useAdmin();
   const [editing, setEditing] = useState(creating || startEditing);
   const [confirming, setConfirming] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const latestYear = movie?.watchYear ?? new Date().getFullYear();
 
   useEffect(() => {
     setEditing(creating || startEditing);
     setConfirming(false);
+    setExporting(false);
     setError(null);
   }, [creating, startEditing, movie?.id]);
 
@@ -135,6 +138,25 @@ export function MovieSheet({ movie, creating, startEditing = false, count, onClo
                       <div className="sheet-actions">
                         <button type="button" className="solid" onClick={() => setEditing(true)}>
                           Revise
+                        </button>
+                        <button
+                          type="button"
+                          className="ghost"
+                          disabled={exporting}
+                          onClick={() => {
+                            if (exporting) return;
+                            setError(null);
+                            setExporting(true);
+                            void exportStoryCard(movie)
+                              .catch((cause: unknown) => {
+                                setError(cause instanceof Error ? cause.message : "Could not export story card.");
+                              })
+                              .finally(() => {
+                                setExporting(false);
+                              });
+                          }}
+                        >
+                          {exporting ? "Exporting…" : "Story card"}
                         </button>
                         {confirming ? (
                           <div className="confirm">
