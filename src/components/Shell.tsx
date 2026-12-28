@@ -6,6 +6,7 @@ import { AdminTodoBell } from "./AdminTodoBell";
 
 const baseLinks = [
   { to: "/", label: "Home", end: true },
+  { to: "/2027", label: "2027", end: false },
   { to: "/stats", label: "Stats", end: false },
   { to: "/awards", label: "Awards", end: false },
   { to: "/suggest", label: "Suggest", end: false },
@@ -66,6 +67,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <span>© {new Date().getFullYear()} Chris Driver</span>
           <nav className="footer-links" aria-label="Footer navigation">
             <NavLink to="/" end>Home</NavLink>
+            <span className="footer-sep" aria-hidden="true">·</span>
+            <NavLink to="/2027">2027</NavLink>
             <span className="footer-sep" aria-hidden="true">·</span>
             <NavLink to="/stats">Stats</NavLink>
             <span className="footer-sep" aria-hidden="true">·</span>

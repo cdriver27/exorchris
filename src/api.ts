@@ -5,9 +5,12 @@ import type {
   AnalyticsReport,
   Award,
   AwardInput,
+  LineupInput,
+  LineupItem,
   Movie,
   MovieInput,
   PosterMatch,
+  PromoteSuggestionResult,
   Suggestion,
   SuggestionInput,
 } from "../shared/types";
@@ -157,4 +160,40 @@ export function trackEvent(input: AnalyticsEventInput): void {
 export async function fetchAnalytics(range: AnalyticsRange): Promise<AnalyticsReport> {
   const response = await fetch(`/api/analytics?range=${encodeURIComponent(range)}`);
   return parse<AnalyticsReport>(response);
+}
+
+export async function promoteSuggestion(id: number): Promise<PromoteSuggestionResult> {
+  const response = await fetch(`/api/suggestions/${id}/promote`, { method: "POST" });
+  return parse<PromoteSuggestionResult>(response);
+}
+
+export async function fetchLineup(): Promise<LineupItem[]> {
+  const response = await fetch("/api/lineup");
+  const data = await parse<{ items: LineupItem[] }>(response);
+  return data.items;
+}
+
+export async function createLineupItem(input: LineupInput): Promise<LineupItem> {
+  const response = await fetch("/api/lineup", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parse<{ item: LineupItem }>(response);
+  return data.item;
+}
+
+export async function updateLineupItem(id: number, input: LineupInput): Promise<LineupItem> {
+  const response = await fetch(`/api/lineup/${id}`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parse<{ item: LineupItem }>(response);
+  return data.item;
+}
+
+export async function deleteLineupItem(id: number): Promise<void> {
+  const response = await fetch(`/api/lineup/${id}`, { method: "DELETE" });
+  await parse<{ ok: boolean }>(response);
 }

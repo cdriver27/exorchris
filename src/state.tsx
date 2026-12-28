@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import type { Movie } from "../shared/types";
-import { fetchMovies, fetchSession, lockAdmin, unlockAdmin } from "./api";
+import type { Movie, Suggestion } from "../shared/types";
+import { fetchMovies, fetchSession, fetchSuggestions, lockAdmin, unlockAdmin } from "./api";
 
 const PREVIEW_KEY = "exorchris_visitor_preview";
 
@@ -8,6 +8,15 @@ type MoviesContextValue = {
   movies: Movie[] | null;
   error: string | null;
   reload: () => Promise<void>;
+};
+
+type SuggestionsContextValue = {
+  suggestions: Suggestion[];
+  loading: boolean;
+  error: string | null;
+  reload: () => Promise<void>;
+  addLocal: (suggestion: Suggestion) => void;
+  removeLocal: (id: number) => void;
 };
 
 type AdminContextValue = {
@@ -25,11 +34,15 @@ type AdminContextValue = {
 };
 
 const MoviesContext = createContext<MoviesContextValue | null>(null);
+const SuggestionsContext = createContext<SuggestionsContextValue | null>(null);
 const AdminContext = createContext<AdminContextValue | null>(null);
 
 export function AppState({ children }: { children: React.ReactNode }) {
   const [movies, setMovies] = useState<Movie[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [suggestionsError, setSuggestionsError] = useState<string | null>(null);
   const [authenticated, setAuthenticated] = useState(false);
   const [previewAsVisitor, setPreviewAsVisitor] = useState(() => {
     try {
@@ -64,6 +77,24 @@ export function AppState({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const reloadSuggestions = useCallback(async () => {
+    if (!unlocked) {
+      setSuggestions([]);
+      setSuggestionsError(null);
+      return;
+    }
+    setSuggestionsLoading(true);
+    setSuggestionsError(null);
+    try {
+      const list = await fetchSuggestions();
+      setSuggestions(list);
+    } catch (cause) {
+      setSuggestionsError(cause instanceof Error ? cause.message : "Could not load suggestions.");
+    } finally {
+      setSuggestionsLoading(false);
+    }
+  }, [unlocked]);
+
   useEffect(() => {
     void reload();
     void fetchSession()
@@ -76,6 +107,18 @@ export function AppState({ children }: { children: React.ReactNode }) {
       })
       .finally(() => setReady(true));
   }, [reload]);
+
+  useEffect(() => {
+    void reloadSuggestions();
+  }, [reloadSuggestions]);
+
+  const addLocalSuggestion = useCallback((suggestion: Suggestion) => {
+    setSuggestions((prev) => [suggestion, ...prev]);
+  }, []);
+
+  const removeLocalSuggestion = useCallback((id: number) => {
+    setSuggestions((prev) => prev.filter((item) => item.id !== id));
+  }, []);
 
   const signOut = useCallback(async () => {
     await lockAdmin();
@@ -120,9 +163,23 @@ export function AppState({ children }: { children: React.ReactNode }) {
     [adminError, authenticated, configured, lockOpen, ready, setPreview, signOut, unlocked],
   );
 
+  const suggestionsValue = useMemo<SuggestionsContextValue>(
+    () => ({
+      suggestions,
+      loading: suggestionsLoading,
+      error: suggestionsError,
+      reload: reloadSuggestions,
+      addLocal: addLocalSuggestion,
+      removeLocal: removeLocalSuggestion,
+    }),
+    [suggestions, suggestionsLoading, suggestionsError, reloadSuggestions, addLocalSuggestion, removeLocalSuggestion],
+  );
+
   return (
     <AdminContext.Provider value={admin}>
-      <MoviesContext.Provider value={{ movies, error, reload }}>{children}</MoviesContext.Provider>
+      <MoviesContext.Provider value={{ movies, error, reload }}>
+        <SuggestionsContext.Provider value={suggestionsValue}>{children}</SuggestionsContext.Provider>
+      </MoviesContext.Provider>
     </AdminContext.Provider>
   );
 }
@@ -130,6 +187,12 @@ export function AppState({ children }: { children: React.ReactNode }) {
 export function useMovies(): MoviesContextValue {
   const value = useContext(MoviesContext);
   if (!value) throw new Error("Movies state is missing.");
+  return value;
+}
+
+export function useSuggestions(): SuggestionsContextValue {
+  const value = useContext(SuggestionsContext);
+  if (!value) throw new Error("Suggestions state is missing.");
   return value;
 }
 

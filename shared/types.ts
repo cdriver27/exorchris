@@ -135,3 +135,22 @@ export type AnalyticsReport = {
   topReferrers: AnalyticsReferrer[];
   recent: AnalyticsRecentEvent[];
 };
+
+export type LineupItem = {
+  id: number;
+  title: string;
+  posterUrl: string | null;
+  note: string;
+  createdAt: string;
+};
+
+export type LineupInput = {
+  title: string;
+  posterUrl: string | null;
+  note: string;
+};
+
+export type PromoteSuggestionResult = {
+  item: LineupItem;
+  alreadyInLineup: boolean;
+};

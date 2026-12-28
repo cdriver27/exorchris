@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import type { Movie, Suggestion } from "../../shared/types";
-import { fetchSuggestions } from "../api";
-import { useAdmin, useMovies } from "../state";
+import type { Movie } from "../../shared/types";
+import { deleteSuggestion, promoteSuggestion } from "../api";
+import { useAdmin, useMovies, useSuggestions } from "../state";
 
 type MissingKind = "poster" | "score" | "description" | "runtime";
 type FilterTab = "all" | MissingKind | "suggestions";
@@ -40,30 +40,24 @@ function missingFields(movie: Movie): MissingKind[] {
 export function AdminTodoBell() {
   const admin = useAdmin();
   const { movies } = useMovies();
+  const { suggestions, reload: reloadSuggestions, removeLocal: removeLocalSuggestion } = useSuggestions();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<FilterTab>("all");
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [busySugId, setBusySugId] = useState<number | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!admin.unlocked) {
       setOpen(false);
-      setSuggestions([]);
       return;
     }
-    let active = true;
-    fetchSuggestions()
-      .then((list) => {
-        if (active) setSuggestions(list);
-      })
-      .catch(() => {
-        if (active) setSuggestions([]);
-      });
-    return () => {
-      active = false;
-    };
-  }, [admin.unlocked, open]);
+    if (open) {
+      setActionError(null);
+      void reloadSuggestions();
+    }
+  }, [admin.unlocked, open, reloadSuggestions]);
 
   useEffect(() => {
     if (!open) return;
@@ -89,7 +83,6 @@ export function AdminTodoBell() {
       const missing = missingFields(movie);
       if (missing.length > 0) out.push({ movie, missing });
     }
-    // Prioritize missing poster & score first, then newest year
     out.sort((a, b) => {
       const aPri = (a.missing.includes("poster") ? 4 : 0) + (a.missing.includes("score") ? 2 : 0) + (a.missing.includes("runtime") ? 1 : 0);
       const bPri = (b.missing.includes("poster") ? 4 : 0) + (b.missing.includes("score") ? 2 : 0) + (b.missing.includes("runtime") ? 1 : 0);
@@ -144,6 +137,32 @@ export function AdminTodoBell() {
   function openSuggestions() {
     setOpen(false);
     navigate("/suggest");
+  }
+
+  async function handlePromote(id: number) {
+    setBusySugId(id);
+    setActionError(null);
+    try {
+      await promoteSuggestion(id);
+      removeLocalSuggestion(id);
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Could not send to 2027.");
+    } finally {
+      setBusySugId(null);
+    }
+  }
+
+  async function handleDismiss(id: number) {
+    setBusySugId(id);
+    setActionError(null);
+    try {
+      await deleteSuggestion(id);
+      removeLocalSuggestion(id);
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Could not dismiss suggestion.");
+    } finally {
+      setBusySugId(null);
+    }
   }
 
   return (
@@ -214,28 +233,49 @@ export function AdminTodoBell() {
             </div>
           ) : null}
 
+          {actionError ? <p className="todo-err" role="alert">{actionError}</p> : null}
+
           <div className="todo-list">
             {total === 0 ? (
               <p className="todo-empty">All caught up. Every film has a poster, score, runtime, and description.</p>
             ) : (
               <>
                 {visibleSuggestions.map((s) => (
-                  <button
-                    key={`sug-${s.id}`}
-                    type="button"
-                    className="todo-item"
-                    onClick={openSuggestions}
-                  >
-                    <div className="todo-item-top">
-                      <span className="todo-item-title">{s.title}</span>
-                      <span className="todo-item-date">Suggestion</span>
+                  <div key={`sug-${s.id}`} className="todo-item todo-item-sug">
+                    <button
+                      type="button"
+                      className="todo-sug-link"
+                      onClick={openSuggestions}
+                    >
+                      <div className="todo-item-top">
+                        <span className="todo-item-title">{s.title}</span>
+                        <span className="todo-item-date">Suggestion</span>
+                      </div>
+                      <div className="todo-item-tags">
+                        <span className="todo-tag todo-tag-sug">
+                          Suggested by {s.suggestedBy || "visitor"}
+                        </span>
+                      </div>
+                    </button>
+                    <div className="todo-sug-actions">
+                      <button
+                        type="button"
+                        className="todo-act-btn todo-act-primary"
+                        disabled={busySugId === s.id}
+                        onClick={() => void handlePromote(s.id)}
+                      >
+                        {busySugId === s.id ? "Sending…" : "Send to 2027"}
+                      </button>
+                      <button
+                        type="button"
+                        className="todo-act-btn"
+                        disabled={busySugId === s.id}
+                        onClick={() => void handleDismiss(s.id)}
+                      >
+                        Dismiss
+                      </button>
                     </div>
-                    <div className="todo-item-tags">
-                      <span className="todo-tag todo-tag-sug">
-                        Suggested by {s.suggestedBy || "visitor"}
-                      </span>
-                    </div>
-                  </button>
+                  </div>
                 ))}
 
                 {visibleMovies.map(({ movie, missing }) => (

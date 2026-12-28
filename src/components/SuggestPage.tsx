@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { Suggestion } from "../../shared/types";
-import { deleteSuggestion, fetchSuggestions, submitSuggestion } from "../api";
-import { useAdmin } from "../state";
+import { deleteSuggestion, promoteSuggestion, submitSuggestion } from "../api";
+import { useAdmin, useSuggestions } from "../state";
 
 function formatDate(raw: string): string {
   const normalized = raw.includes("T") ? raw : raw.replace(" ", "T") + "Z";
@@ -12,6 +11,13 @@ function formatDate(raw: string): string {
 
 export function SuggestPage() {
   const admin = useAdmin();
+  const {
+    suggestions,
+    loading: loadingQueue,
+    error: suggestionsError,
+    addLocal,
+    removeLocal,
+  } = useSuggestions();
 
   const [title, setTitle] = useState("");
   const [suggestedBy, setSuggestedBy] = useState("");
@@ -20,10 +26,9 @@ export function SuggestPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
 
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
-  const [loadingQueue, setLoadingQueue] = useState(false);
-  const [queueError, setQueueError] = useState<string | null>(null);
-  const [removingId, setRemovingId] = useState<number | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const [busyAction, setBusyAction] = useState<"promote" | "dismiss" | null>(null);
 
   useEffect(() => {
     document.title = "Suggest · Exorchris";
@@ -31,30 +36,6 @@ export function SuggestPage() {
       document.title = "Exorchris — October Horror Rankings";
     };
   }, []);
-
-  useEffect(() => {
-    if (!admin.unlocked) {
-      setSuggestions([]);
-      setQueueError(null);
-      return;
-    }
-    let active = true;
-    setLoadingQueue(true);
-    setQueueError(null);
-    fetchSuggestions()
-      .then((list) => {
-        if (active) setSuggestions(list);
-      })
-      .catch((cause) => {
-        if (active) setQueueError(cause instanceof Error ? cause.message : "Could not load suggestions.");
-      })
-      .finally(() => {
-        if (active) setLoadingQueue(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [admin.unlocked]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -86,7 +67,7 @@ export function SuggestPage() {
       setNote("");
       setConfirmed(true);
       if (admin.unlocked) {
-        setSuggestions((prev) => [created, ...prev]);
+        addLocal(created);
       }
     } catch (cause) {
       setFormError(cause instanceof Error ? cause.message : "Could not send suggestion.");
@@ -95,18 +76,37 @@ export function SuggestPage() {
     }
   }
 
-  async function handleRemove(id: number) {
-    setRemovingId(id);
-    setQueueError(null);
+  async function handlePromote(id: number) {
+    setBusyId(id);
+    setBusyAction("promote");
+    setActionError(null);
     try {
-      await deleteSuggestion(id);
-      setSuggestions((prev) => prev.filter((item) => item.id !== id));
+      await promoteSuggestion(id);
+      removeLocal(id);
     } catch (cause) {
-      setQueueError(cause instanceof Error ? cause.message : "Could not remove suggestion.");
+      setActionError(cause instanceof Error ? cause.message : "Could not send to 2027.");
     } finally {
-      setRemovingId(null);
+      setBusyId(null);
+      setBusyAction(null);
     }
   }
+
+  async function handleDismiss(id: number) {
+    setBusyId(id);
+    setBusyAction("dismiss");
+    setActionError(null);
+    try {
+      await deleteSuggestion(id);
+      removeLocal(id);
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Could not dismiss suggestion.");
+    } finally {
+      setBusyId(null);
+      setBusyAction(null);
+    }
+  }
+
+  const queueError = actionError || suggestionsError;
 
   return (
     <div className="wrap suggest-page">
@@ -147,27 +147,23 @@ export function SuggestPage() {
         </label>
 
         <label className="suggest-field">
-          <span className="suggest-label">Why should it make the cut? <span className="suggest-opt">Optional</span></span>
+          <span className="suggest-label">Why? <em className="suggest-opt">(optional)</em></span>
           <textarea
             className="suggest-input suggest-textarea"
-            rows={3}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="A short pitch, mood, or reason it belongs in October."
+            placeholder="A quick pitch or why it belongs on the list…"
+            rows={3}
             maxLength={500}
           />
         </label>
 
         {formError ? <p className="suggest-msg suggest-err" role="alert">{formError}</p> : null}
-        {confirmed ? (
-          <p className="suggest-msg suggest-ok" role="status">
-            Received. It&apos;s in the pile for next October.
-          </p>
-        ) : null}
+        {confirmed ? <p className="suggest-msg suggest-ok" role="status">Suggestion received. Thanks.</p> : null}
 
         <div className="suggest-actions">
           <button type="submit" className="suggest-submit" disabled={submitting}>
-            {submitting ? "Sending…" : "Send suggestion"}
+            {submitting ? "Sending…" : "Send Suggestion"}
           </button>
         </div>
       </form>
@@ -203,14 +199,24 @@ export function SuggestPage() {
                       <span>{formatDate(item.createdAt)}</span>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    className="suggest-remove"
-                    disabled={removingId === item.id}
-                    onClick={() => void handleRemove(item.id)}
-                  >
-                    {removingId === item.id ? "Removing…" : "Remove"}
-                  </button>
+                  <div className="suggest-item-actions">
+                    <button
+                      type="button"
+                      className="suggest-promote"
+                      disabled={busyId === item.id}
+                      onClick={() => void handlePromote(item.id)}
+                    >
+                      {busyId === item.id && busyAction === "promote" ? "Sending…" : "Send to 2027"}
+                    </button>
+                    <button
+                      type="button"
+                      className="suggest-remove"
+                      disabled={busyId === item.id}
+                      onClick={() => void handleDismiss(item.id)}
+                    >
+                      {busyId === item.id && busyAction === "dismiss" ? "Dismissing…" : "Dismiss"}
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
