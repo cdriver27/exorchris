@@ -4113,10 +4113,11 @@ body,
   flex: 0 0 auto !important;
   padding: 0 4px !important;
 }
+.tabbar .nav-link > span,
 .tabbar .nav-link .nav-label {
-  display: inline-block;
+  display: inline-block !important;
   position: relative;
-  padding-bottom: 5px;
+  padding: 0 0 5px !important;
   line-height: 1.15;
 }
 .tabbar .nav-underline {
