@@ -7,10 +7,11 @@ import { springSoft } from "../motion";
 import { Poster } from "./Poster";
 import { MovieForm } from "./MovieForm";
 import { useAdmin } from "../state";
-import { exportStoryCard } from "../storyCard";
+import { computeYearRank, exportStoryCard } from "../storyCard";
 
 type MovieSheetProps = {
   movie: Movie | null;
+  movies?: readonly Movie[];
   creating: boolean;
   startEditing?: boolean;
   count: number;
@@ -46,7 +47,7 @@ function toInput(movie: Movie): MovieInput {
   };
 }
 
-export function MovieSheet({ movie, creating, startEditing = false, count, onClose, onCreate, onUpdate, onDelete }: MovieSheetProps) {
+export function MovieSheet({ movie, movies = [], creating, startEditing = false, count, onClose, onCreate, onUpdate, onDelete }: MovieSheetProps) {
   const open = creating || movie != null;
   const reduce = useReducedMotion();
   const admin = useAdmin();
@@ -147,7 +148,7 @@ export function MovieSheet({ movie, creating, startEditing = false, count, onClo
                             if (exporting) return;
                             setError(null);
                             setExporting(true);
-                            void exportStoryCard(movie)
+                            void exportStoryCard(movie, computeYearRank(movie, movies))
                               .catch((cause: unknown) => {
                                 setError(cause instanceof Error ? cause.message : "Could not export story card.");
                               })

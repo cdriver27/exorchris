@@ -382,6 +382,7 @@ export function HomePage() {
         )}
         <MovieSheet
           movie={openMovie}
+          movies={movies ?? []}
           creating={creating}
           startEditing={startEditing}
           count={movies?.length ?? 0}
