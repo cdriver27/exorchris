@@ -4076,3 +4076,64 @@ body,
     padding: 0 1px;
   }
 }
+
+/* Trash icon button for soft-deleting suggestions */
+.trash-icon-btn {
+  appearance: none;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid #262630;
+  border-radius: 4px;
+  color: #7c8290;
+  cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+}
+.trash-icon-btn:hover:not(:disabled) {
+  border-color: #4f2a2d;
+  color: #e89093;
+  background: #1b1214;
+}
+.trash-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Fix mobile tabbar sizing so each tab fits its own label width and underline aligns tightly */
+.tabbar {
+  justify-content: space-around !important;
+  gap: 0 !important;
+}
+.tabbar .nav-link {
+  flex: 0 0 auto !important;
+  padding: 0 4px !important;
+}
+.tabbar .nav-link .nav-label {
+  display: inline-block;
+  position: relative;
+  padding-bottom: 5px;
+  line-height: 1.15;
+}
+.tabbar .nav-underline {
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  bottom: 0 !important;
+  height: 2px !important;
+  background: #9086c1 !important;
+}
+@media (max-width: 400px) {
+  .tabbar {
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+  }
+  .tabbar .nav-link {
+    font-size: 11.5px !important;
+    padding: 0 2px !important;
+  }
+}

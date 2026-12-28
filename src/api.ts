@@ -162,6 +162,11 @@ export async function fetchAnalytics(range: AnalyticsRange): Promise<AnalyticsRe
   return parse<AnalyticsReport>(response);
 }
 
+export async function dismissSuggestion(id: number): Promise<void> {
+  const response = await fetch(`/api/suggestions/${id}/dismiss`, { method: "POST" });
+  await parse<{ ok: boolean }>(response);
+}
+
 export async function promoteSuggestion(id: number): Promise<PromoteSuggestionResult> {
   const response = await fetch(`/api/suggestions/${id}/promote`, { method: "POST" });
   return parse<PromoteSuggestionResult>(response);

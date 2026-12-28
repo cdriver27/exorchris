@@ -16,6 +16,7 @@ type SuggestionsContextValue = {
   error: string | null;
   reload: () => Promise<void>;
   addLocal: (suggestion: Suggestion) => void;
+  markDismissedLocal: (id: number) => void;
   removeLocal: (id: number) => void;
 };
 
@@ -116,6 +117,13 @@ export function AppState({ children }: { children: React.ReactNode }) {
     setSuggestions((prev) => [suggestion, ...prev]);
   }, []);
 
+  const markDismissedLocal = useCallback((id: number) => {
+    const now = new Date().toISOString();
+    setSuggestions((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, dismissedAt: item.dismissedAt ?? now } : item)),
+    );
+  }, []);
+
   const removeLocalSuggestion = useCallback((id: number) => {
     setSuggestions((prev) => prev.filter((item) => item.id !== id));
   }, []);
@@ -170,9 +178,10 @@ export function AppState({ children }: { children: React.ReactNode }) {
       error: suggestionsError,
       reload: reloadSuggestions,
       addLocal: addLocalSuggestion,
+      markDismissedLocal,
       removeLocal: removeLocalSuggestion,
     }),
-    [suggestions, suggestionsLoading, suggestionsError, reloadSuggestions, addLocalSuggestion, removeLocalSuggestion],
+    [suggestions, suggestionsLoading, suggestionsError, reloadSuggestions, addLocalSuggestion, markDismissedLocal, removeLocalSuggestion],
   );
 
   return (

@@ -8,9 +8,26 @@ type SuggestionRow = {
   suggested_by: string | null;
   note: string | null;
   created_at: string;
+  dismissed_at: string | null;
 };
 
-const SELECT = `select id, title, release_year, suggested_by, note, created_at from suggestions`;
+const SELECT = `select id, title, release_year, suggested_by, note, created_at, dismissed_at from suggestions`;
+
+let columnsEnsured = false;
+
+export async function ensureSuggestionColumns(db: D1Database): Promise<void> {
+  if (columnsEnsured) return;
+  const columns = ["dismissed_at text", "deleted_at text", "promoted_at text"];
+  for (const col of columns) {
+    try {
+      await db.prepare(`alter table suggestions add column ${col}`).run();
+    } catch (error) {
+      const msg = error instanceof Error ? error.message.toLowerCase() : "";
+      if (!msg.includes("duplicate column name")) throw error;
+    }
+  }
+  columnsEnsured = true;
+}
 
 function mapSuggestion(row: SuggestionRow): Suggestion {
   return {
@@ -20,6 +37,7 @@ function mapSuggestion(row: SuggestionRow): Suggestion {
     suggestedBy: row.suggested_by ?? null,
     note: row.note ?? null,
     createdAt: row.created_at,
+    dismissedAt: row.dismissed_at ?? null,
   };
 }
 
@@ -65,11 +83,15 @@ export function parseSuggestionInput(body: unknown): SuggestionInput {
 }
 
 export async function listSuggestions(db: D1Database): Promise<Suggestion[]> {
-  const result = await db.prepare(`${SELECT} order by id desc`).all<SuggestionRow>();
+  await ensureSuggestionColumns(db);
+  const result = await db
+    .prepare(`${SELECT} where deleted_at is null order by id desc`)
+    .all<SuggestionRow>();
   return (result.results ?? []).map(mapSuggestion);
 }
 
 export async function createSuggestion(db: D1Database, input: SuggestionInput): Promise<Suggestion> {
+  await ensureSuggestionColumns(db);
   const inserted = await db
     .prepare(
       `insert into suggestions (title, release_year, suggested_by, note)
@@ -83,7 +105,41 @@ export async function createSuggestion(db: D1Database, input: SuggestionInput): 
   return mapSuggestion(row);
 }
 
+export async function dismissSuggestion(db: D1Database, id: number): Promise<void> {
+  await ensureSuggestionColumns(db);
+  const result = await db
+    .prepare("update suggestions set dismissed_at = datetime('now') where id = ? and deleted_at is null")
+    .bind(id)
+    .run();
+  if (!result.meta.changes) throw new HttpError(404, "Suggestion not found.");
+}
+
 export async function deleteSuggestion(db: D1Database, id: number): Promise<void> {
-  const result = await db.prepare("delete from suggestions where id = ?").bind(id).run();
+  await ensureSuggestionColumns(db);
+  // Soft delete only: preserve row in D1 while hiding from both notifications and suggestions list.
+  const result = await db
+    .prepare(
+      `update suggestions
+       set deleted_at = datetime('now'),
+           dismissed_at = coalesce(dismissed_at, datetime('now'))
+       where id = ? and deleted_at is null`,
+    )
+    .bind(id)
+    .run();
+  if (!result.meta.changes) throw new HttpError(404, "Suggestion not found.");
+}
+
+export async function markSuggestionPromoted(db: D1Database, id: number): Promise<void> {
+  await ensureSuggestionColumns(db);
+  const result = await db
+    .prepare(
+      `update suggestions
+       set promoted_at = datetime('now'),
+           deleted_at = datetime('now'),
+           dismissed_at = coalesce(dismissed_at, datetime('now'))
+       where id = ? and deleted_at is null`,
+    )
+    .bind(id)
+    .run();
   if (!result.meta.changes) throw new HttpError(404, "Suggestion not found.");
 }

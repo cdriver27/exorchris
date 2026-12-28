@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Movie } from "../../shared/types";
-import { deleteSuggestion, promoteSuggestion } from "../api";
+import { deleteSuggestion, dismissSuggestion, promoteSuggestion } from "../api";
 import { useAdmin, useMovies, useSuggestions } from "../state";
 
 type MissingKind = "poster" | "score" | "description" | "runtime";
@@ -37,16 +37,38 @@ function missingFields(movie: Movie): MissingKind[] {
   return out;
 }
 
+function TrashIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 6h18" />
+      <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+      <path d="M10 11v6" />
+      <path d="M14 11v6" />
+    </svg>
+  );
+}
+
 export function AdminTodoBell() {
   const admin = useAdmin();
   const { movies } = useMovies();
-  const { suggestions, reload: reloadSuggestions, removeLocal: removeLocalSuggestion } = useSuggestions();
+  const {
+    suggestions,
+    reload: reloadSuggestions,
+    markDismissedLocal,
+    removeLocal: removeLocalSuggestion,
+  } = useSuggestions();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<FilterTab>("all");
   const [busySugId, setBusySugId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  const notifSuggestions = useMemo(
+    () => suggestions.filter((s) => !s.dismissedAt),
+    [suggestions],
+  );
 
   useEffect(() => {
     if (!admin.unlocked) {
@@ -94,18 +116,18 @@ export function AdminTodoBell() {
 
   const counts = useMemo(() => {
     const c: Record<FilterTab, number> = {
-      all: movieTodos.length + suggestions.length,
+      all: movieTodos.length + notifSuggestions.length,
       poster: 0,
       score: 0,
       description: 0,
       runtime: 0,
-      suggestions: suggestions.length,
+      suggestions: notifSuggestions.length,
     };
     for (const item of movieTodos) {
       for (const k of item.missing) c[k] += 1;
     }
     return c;
-  }, [movieTodos, suggestions]);
+  }, [movieTodos, notifSuggestions]);
 
   useEffect(() => {
     if (tab !== "all" && counts[tab] === 0) {
@@ -127,7 +149,7 @@ export function AdminTodoBell() {
         ? movieTodos
         : movieTodos.filter((item) => item.missing.includes(tab));
 
-  const visibleSuggestions = tab === "all" || tab === "suggestions" ? suggestions : [];
+  const visibleSuggestions = tab === "all" || tab === "suggestions" ? notifSuggestions : [];
 
   function openMovieEdit(movieId: number) {
     setOpen(false);
@@ -156,10 +178,23 @@ export function AdminTodoBell() {
     setBusySugId(id);
     setActionError(null);
     try {
+      await dismissSuggestion(id);
+      markDismissedLocal(id);
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Could not dismiss notification.");
+    } finally {
+      setBusySugId(null);
+    }
+  }
+
+  async function handleDelete(id: number) {
+    setBusySugId(id);
+    setActionError(null);
+    try {
       await deleteSuggestion(id);
       removeLocalSuggestion(id);
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : "Could not dismiss suggestion.");
+      setActionError(cause instanceof Error ? cause.message : "Could not delete suggestion.");
     } finally {
       setBusySugId(null);
     }
@@ -264,7 +299,7 @@ export function AdminTodoBell() {
                         disabled={busySugId === s.id}
                         onClick={() => void handlePromote(s.id)}
                       >
-                        {busySugId === s.id ? "Sending…" : "Send to 2027 Vault"}
+                        Send to 2027 Vault
                       </button>
                       <button
                         type="button"
@@ -273,6 +308,16 @@ export function AdminTodoBell() {
                         onClick={() => void handleDismiss(s.id)}
                       >
                         Dismiss
+                      </button>
+                      <button
+                        type="button"
+                        className="trash-icon-btn"
+                        aria-label="Delete suggestion"
+                        title="Delete suggestion"
+                        disabled={busySugId === s.id}
+                        onClick={() => void handleDelete(s.id)}
+                      >
+                        <TrashIcon />
                       </button>
                     </div>
                   </div>

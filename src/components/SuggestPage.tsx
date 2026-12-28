@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { deleteSuggestion, promoteSuggestion, submitSuggestion } from "../api";
+import { deleteSuggestion, dismissSuggestion, promoteSuggestion, submitSuggestion } from "../api";
 import { useAdmin, useSuggestions } from "../state";
 
 function formatDate(raw: string): string {
@@ -9,6 +9,18 @@ function formatDate(raw: string): string {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
+function TrashIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 6h18" />
+      <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+      <path d="M10 11v6" />
+      <path d="M14 11v6" />
+    </svg>
+  );
+}
+
 export function SuggestPage() {
   const admin = useAdmin();
   const {
@@ -16,6 +28,7 @@ export function SuggestPage() {
     loading: loadingQueue,
     error: suggestionsError,
     addLocal,
+    markDismissedLocal,
     removeLocal,
   } = useSuggestions();
 
@@ -28,7 +41,6 @@ export function SuggestPage() {
 
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
-  const [busyAction, setBusyAction] = useState<"promote" | "dismiss" | null>(null);
 
   useEffect(() => {
     document.title = "Suggest · Exorchris";
@@ -78,7 +90,6 @@ export function SuggestPage() {
 
   async function handlePromote(id: number) {
     setBusyId(id);
-    setBusyAction("promote");
     setActionError(null);
     try {
       await promoteSuggestion(id);
@@ -87,22 +98,32 @@ export function SuggestPage() {
       setActionError(cause instanceof Error ? cause.message : "Could not send to 2027 Vault.");
     } finally {
       setBusyId(null);
-      setBusyAction(null);
     }
   }
 
   async function handleDismiss(id: number) {
     setBusyId(id);
-    setBusyAction("dismiss");
+    setActionError(null);
+    try {
+      await dismissSuggestion(id);
+      markDismissedLocal(id);
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Could not dismiss notification.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDelete(id: number) {
+    setBusyId(id);
     setActionError(null);
     try {
       await deleteSuggestion(id);
       removeLocal(id);
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : "Could not dismiss suggestion.");
+      setActionError(cause instanceof Error ? cause.message : "Could not delete suggestion.");
     } finally {
       setBusyId(null);
-      setBusyAction(null);
     }
   }
 
@@ -206,15 +227,27 @@ export function SuggestPage() {
                       disabled={busyId === item.id}
                       onClick={() => void handlePromote(item.id)}
                     >
-                      {busyId === item.id && busyAction === "promote" ? "Sending…" : "Send to 2027 Vault"}
+                      Send to 2027 Vault
                     </button>
+                    {!item.dismissedAt ? (
+                      <button
+                        type="button"
+                        className="suggest-remove"
+                        disabled={busyId === item.id}
+                        onClick={() => void handleDismiss(item.id)}
+                      >
+                        Dismiss
+                      </button>
+                    ) : null}
                     <button
                       type="button"
-                      className="suggest-remove"
+                      className="trash-icon-btn"
+                      aria-label="Delete suggestion"
+                      title="Delete suggestion"
                       disabled={busyId === item.id}
-                      onClick={() => void handleDismiss(item.id)}
+                      onClick={() => void handleDelete(item.id)}
                     >
-                      {busyId === item.id && busyAction === "dismiss" ? "Dismissing…" : "Dismiss"}
+                      <TrashIcon />
                     </button>
                   </div>
                 </li>

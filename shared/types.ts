@@ -41,6 +41,7 @@ export type Suggestion = {
   suggestedBy: string | null;
   note: string | null;
   createdAt: string;
+  dismissedAt: string | null;
 };
 
 export type SuggestionInput = {
