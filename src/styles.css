@@ -3867,3 +3867,94 @@ body,
     gap: 28px;
   }
 }
+
+/* === Off-Season Page & 6-Tab Nav Fit === */
+.desk-nav {
+  gap: 20px;
+}
+.tabbar {
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-inline: 4px;
+}
+.tabbar::-webkit-scrollbar {
+  display: none;
+}
+.tabbar .nav-link {
+  flex: 1 0 auto;
+  font-size: 12px;
+  padding: 0 6px;
+}
+@media (max-width: 420px) {
+  .tabbar .nav-link {
+    font-size: 11px;
+    padding: 0 4px;
+  }
+}
+
+.offseason {
+  padding-top: 24px;
+}
+.offseason-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px 24px;
+  padding-bottom: 18px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid #24242d;
+}
+.offseason-title {
+  margin: 0;
+  font-family: "Grenze", Georgia, serif;
+  font-size: clamp(32px, 4.5vw, 42px);
+  font-weight: 600;
+  line-height: 1.05;
+  color: #ece7dc;
+  letter-spacing: 0.01em;
+}
+.offseason-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+.offseason-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+.offseason-tab {
+  appearance: none;
+  border: 0;
+  border-bottom: 1.5px solid transparent;
+  background: transparent;
+  padding: 4px 0;
+  font-family: "Inter", sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8f8a9a;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+.offseason-tab:hover {
+  color: #ece7dc;
+}
+.offseason-tab.on {
+  color: #ece7dc;
+  border-bottom-color: #9086c1;
+}
+@media (max-width: 640px) {
+  .offseason-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .offseason-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

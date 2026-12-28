@@ -135,3 +135,22 @@ export type AnalyticsReport = {
   topReferrers: AnalyticsReferrer[];
   recent: AnalyticsRecentEvent[];
 };
+
+export type OffSeasonMovie = {
+  id: number;
+  title: string;
+  rating: number;
+  watchedDate: string;
+  description: string;
+  posterUrl: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type OffSeasonMovieInput = {
+  title: string;
+  rating: number;
+  watchedDate: string;
+  description: string;
+  posterUrl: string | null;
+};

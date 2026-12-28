@@ -1,6 +1,7 @@
 import { requireAdmin } from "../../_lib/auth";
 import { fail } from "../../_lib/http";
 import { getMovie, movieId, type Env } from "../../_lib/movies";
+import { getOffSeasonMovie, offSeasonId } from "../../_lib/offSeason";
 
 const SAME_ORIGIN_POSTER_RE = /^\/api\/posters\/([a-z0-9]{8,32})$/i;
 
@@ -26,13 +27,16 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   try {
     const requestUrl = new URL(context.request.url);
-    const id = movieId(requestUrl.searchParams.get("movieId") ?? undefined);
-    const movie = await getMovie(context.env.DB, id);
-    if (!movie || !movie.posterUrl) {
+    const rawOffSeasonId = requestUrl.searchParams.get("offSeasonId");
+    const posterUrl = rawOffSeasonId
+      ? (await getOffSeasonMovie(context.env.DB, offSeasonId(rawOffSeasonId)))?.posterUrl ?? null
+      : (await getMovie(context.env.DB, movieId(requestUrl.searchParams.get("movieId") ?? undefined)))?.posterUrl ?? null;
+
+    if (!posterUrl) {
       return new Response("Not found", { status: 404 });
     }
 
-    const localPosterId = extractLocalPosterId(movie.posterUrl, requestUrl.origin);
+    const localPosterId = extractLocalPosterId(posterUrl, requestUrl.origin);
     if (localPosterId) {
       const row = await context.env.DB
         .prepare("select content_type, data_b64 from movie_posters where id = ?")
@@ -56,7 +60,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
     let target: URL;
     try {
-      target = new URL(movie.posterUrl);
+      target = new URL(posterUrl);
     } catch {
       return new Response("Not found", { status: 404 });
     }

@@ -5,6 +5,7 @@ import { trackEvent } from "./api";
 import { Shell } from "./components/Shell";
 import { LockDialog } from "./components/LockDialog";
 import { HomePage } from "./components/Home";
+import { OffSeasonPage } from "./components/OffSeasonPage";
 import { StatsPage } from "./components/StatsPage";
 import { AwardsPage } from "./components/AwardsPage";
 import { SuggestPage } from "./components/SuggestPage";
@@ -44,6 +45,7 @@ export function App() {
         <Shell>
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/off-season" element={<OffSeasonPage />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/awards" element={<AwardsPage />} />
             <Route path="/suggest" element={<SuggestPage />} />

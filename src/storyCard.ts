@@ -1,5 +1,11 @@
-import type { Movie } from "../shared/types";
-import { formatRating } from "../shared/format";
+import type { Movie, OffSeasonMovie } from "../shared/types";
+import { formatOffSeasonDate, formatRating } from "../shared/format";
+
+export type StoryCardMovie = Movie | OffSeasonMovie;
+
+function isOffSeasonMovie(movie: StoryCardMovie): movie is OffSeasonMovie {
+  return "watchedDate" in movie;
+}
 
 const WIDTH = 1080;
 const HEIGHT = 1920;
@@ -40,9 +46,12 @@ async function ensureFonts(): Promise<void> {
   await document.fonts.ready;
 }
 
-async function loadPoster(movieId: number): Promise<HTMLImageElement | null> {
+async function loadPoster(movie: StoryCardMovie): Promise<HTMLImageElement | null> {
   try {
-    const response = await fetch(`/api/posters/proxy?movieId=${encodeURIComponent(String(movieId))}`, {
+    const query = isOffSeasonMovie(movie)
+      ? `offSeasonId=${encodeURIComponent(String(movie.id))}`
+      : `movieId=${encodeURIComponent(String(movie.id))}`;
+    const response = await fetch(`/api/posters/proxy?${query}`, {
       credentials: "same-origin",
     });
     if (!response.ok) return null;
@@ -217,9 +226,9 @@ function layoutReview(
   return { fontSize, lineHeight, paragraphGap, paragraphs, totalHeight };
 }
 
-export async function renderStoryCardCanvas(movie: Movie, posterOverride?: HTMLImageElement | null): Promise<HTMLCanvasElement> {
+export async function renderStoryCardCanvas(movie: StoryCardMovie, posterOverride?: HTMLImageElement | null): Promise<HTMLCanvasElement> {
   await ensureFonts();
-  const poster = posterOverride !== undefined ? posterOverride : await loadPoster(movie.id);
+  const poster = posterOverride !== undefined ? posterOverride : await loadPoster(movie);
 
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
@@ -245,7 +254,10 @@ export async function renderStoryCardCanvas(movie: Movie, posterOverride?: HTMLI
 
   ctx.fillStyle = MUTED;
   ctx.font = '600 21px "Inter", sans-serif';
-  drawTrackedText(ctx, `OCT ${movie.octoberDay}, ${movie.watchYear}`, WIDTH - PAD_X, headerY - 2, 3.2, "right");
+  const dateLabel = isOffSeasonMovie(movie)
+    ? formatOffSeasonDate(movie.watchedDate).toUpperCase()
+    : `OCT ${movie.octoberDay}, ${movie.watchYear}`;
+  drawTrackedText(ctx, dateLabel, WIDTH - PAD_X, headerY - 2, 3.2, "right");
 
   // Top hairline
   const topRuleY = 158;
@@ -415,7 +427,7 @@ function drawScore(ctx: CanvasRenderingContext2D, rating: number, topY: number):
   ctx.fillText(denomText, startX + scoreW, baselineY - 2);
 }
 
-export async function exportStoryCard(movie: Movie): Promise<"shared" | "downloaded"> {
+export async function exportStoryCard(movie: StoryCardMovie): Promise<"shared" | "downloaded"> {
   const canvas = await renderStoryCardCanvas(movie);
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(

@@ -19,3 +19,16 @@ export function formatRuntime(minutes: number | null): string | null {
 export function titleSortKey(title: string): string {
   return title.toLowerCase().replace(/^(the|a|an)\s+/, "");
 }
+
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+export function formatOffSeasonDate(watchedDate: string): string {
+  const match = /^(d{4})-(d{2})-(d{2})$/.exec(watchedDate.trim());
+  if (!match) return watchedDate;
+  const year = Number(match[1]);
+  const monthIdx = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const month = SHORT_MONTHS[monthIdx];
+  if (!month || !Number.isInteger(day) || day < 1 || day > 31) return watchedDate;
+  return `${month} ${day}, ${year}`;
+}

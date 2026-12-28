@@ -7,6 +7,8 @@ import type {
   AwardInput,
   Movie,
   MovieInput,
+  OffSeasonMovie,
+  OffSeasonMovieInput,
   PosterMatch,
   Suggestion,
   SuggestionInput,
@@ -157,4 +159,35 @@ export function trackEvent(input: AnalyticsEventInput): void {
 export async function fetchAnalytics(range: AnalyticsRange): Promise<AnalyticsReport> {
   const response = await fetch(`/api/analytics?range=${encodeURIComponent(range)}`);
   return parse<AnalyticsReport>(response);
+}
+
+export async function fetchOffSeasonMovies(): Promise<OffSeasonMovie[]> {
+  const response = await fetch("/api/off-season");
+  const data = await parse<{ movies: OffSeasonMovie[] }>(response);
+  return data.movies;
+}
+
+export async function createOffSeasonMovie(input: OffSeasonMovieInput): Promise<OffSeasonMovie> {
+  const response = await fetch("/api/off-season", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parse<{ movie: OffSeasonMovie }>(response);
+  return data.movie;
+}
+
+export async function updateOffSeasonMovie(id: number, input: OffSeasonMovieInput): Promise<OffSeasonMovie> {
+  const response = await fetch(`/api/off-season/${id}`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await parse<{ movie: OffSeasonMovie }>(response);
+  return data.movie;
+}
+
+export async function deleteOffSeasonMovie(id: number): Promise<void> {
+  const response = await fetch(`/api/off-season/${id}`, { method: "DELETE" });
+  await parse<{ ok: boolean }>(response);
 }
