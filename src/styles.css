@@ -4057,10 +4057,22 @@ body,
   }
 }
 
-/* Tight mobile tabbar fit for 6-7 tabs */
-@media (max-width: 440px) {
+/* Tight mobile tabbar fit for 6-7 tabs including "2027 Vault" */
+@media (max-width: 480px) {
+  .tabbar {
+    padding-left: 8px;
+    padding-right: 8px;
+    gap: 2px;
+  }
   .tabbar .nav-link {
-    font-size: 12px;
+    font-size: 11.5px;
+    padding: 0 2px;
+    letter-spacing: 0;
+  }
+}
+@media (max-width: 395px) {
+  .tabbar .nav-link {
+    font-size: 11px;
     padding: 0 1px;
   }
 }

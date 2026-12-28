@@ -45,7 +45,7 @@ export function App() {
         <Shell>
           <Routes>
             <Route path="/" element={<HomePage />} />
-            <Route path="/2027" element={<Lineup2027Page />} />
+            <Route path="/2027-vault" element={<Lineup2027Page />} />
             <Route path="/stats" element={<StatsPage />} />
             <Route path="/awards" element={<AwardsPage />} />
             <Route path="/suggest" element={<SuggestPage />} />

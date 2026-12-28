@@ -146,7 +146,7 @@ export function AdminTodoBell() {
       await promoteSuggestion(id);
       removeLocalSuggestion(id);
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : "Could not send to 2027.");
+      setActionError(cause instanceof Error ? cause.message : "Could not send to 2027 Vault.");
     } finally {
       setBusySugId(null);
     }
@@ -264,7 +264,7 @@ export function AdminTodoBell() {
                         disabled={busySugId === s.id}
                         onClick={() => void handlePromote(s.id)}
                       >
-                        {busySugId === s.id ? "Sending…" : "Send to 2027"}
+                        {busySugId === s.id ? "Sending…" : "Send to 2027 Vault"}
                       </button>
                       <button
                         type="button"

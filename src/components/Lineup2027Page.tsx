@@ -55,7 +55,7 @@ export function Lineup2027Page() {
   const [creating, setCreating] = useState(false);
 
   useEffect(() => {
-    document.title = "2027 · Exorchris";
+    document.title = "2027 Vault · Exorchris";
     return () => {
       document.title = "Exorchris — October Horror Rankings";
     };
@@ -66,7 +66,7 @@ export function Lineup2027Page() {
       setItems(await fetchLineup());
       setError(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load 2027 lineup.");
+      setError(cause instanceof Error ? cause.message : "Could not load 2027 Vault.");
     }
   }, []);
 
@@ -97,7 +97,7 @@ export function Lineup2027Page() {
   return (
     <div className="wrap lineup-page">
       <div className="lineup-head">
-        <h1 className="lineup-title">2027</h1>
+        <h1 className="lineup-title">2027 Vault</h1>
         {admin.unlocked ? (
           <button
             type="button"
@@ -221,7 +221,7 @@ function LineupSheet({
             className="sheet"
             role="dialog"
             aria-modal="true"
-            aria-label={creating ? "Add a movie to 2027" : item?.title}
+            aria-label={creating ? "Add a movie to 2027 Vault" : item?.title}
             initial={reduce ? false : { y: 36, opacity: 0.6 }}
             animate={{ y: 0, opacity: 1 }}
             exit={reduce ? undefined : { y: 48, opacity: 0 }}
@@ -242,7 +242,7 @@ function LineupSheet({
                   className="sheet-frame"
                 />
               ) : (
-                <Poster movie={{ title: "2027", posterUrl: null }} className="sheet-frame" />
+                <Poster movie={{ title: "2027 Vault", posterUrl: null }} className="sheet-frame" />
               )}
               <div className="sheet-copy">
                 {editing && admin.unlocked ? (
@@ -253,7 +253,7 @@ function LineupSheet({
                         ? { title: item.title, posterUrl: item.posterUrl, note: item.note }
                         : { title: "", posterUrl: null, note: "" }
                     }
-                    submitLabel={creating ? "Add to 2027" : "Save changes"}
+                    submitLabel={creating ? "Add to 2027 Vault" : "Save changes"}
                     onCancel={() => (creating ? onClose() : setEditing(false))}
                     onSubmit={async (input) => {
                       if (creating) await onCreate(input);
@@ -263,7 +263,7 @@ function LineupSheet({
                   />
                 ) : item ? (
                   <>
-                    <p className="kicker">2027</p>
+                    <p className="kicker">2027 Vault</p>
                     <h2>{item.title}</h2>
                     {item.note ? <p className="review">{item.note}</p> : null}
                     {error ? <p className="form-error">{error}</p> : null}

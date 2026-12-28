@@ -84,7 +84,7 @@ export function SuggestPage() {
       await promoteSuggestion(id);
       removeLocal(id);
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : "Could not send to 2027.");
+      setActionError(cause instanceof Error ? cause.message : "Could not send to 2027 Vault.");
     } finally {
       setBusyId(null);
       setBusyAction(null);
@@ -206,7 +206,7 @@ export function SuggestPage() {
                       disabled={busyId === item.id}
                       onClick={() => void handlePromote(item.id)}
                     >
-                      {busyId === item.id && busyAction === "promote" ? "Sending…" : "Send to 2027"}
+                      {busyId === item.id && busyAction === "promote" ? "Sending…" : "Send to 2027 Vault"}
                     </button>
                     <button
                       type="button"
