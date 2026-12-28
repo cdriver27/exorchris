@@ -6,9 +6,9 @@ import { AdminTodoBell } from "./AdminTodoBell";
 
 const baseLinks = [
   { to: "/", label: "Home", end: true },
-  { to: "/2027-vault", label: "2027 Vault", end: false },
   { to: "/stats", label: "Stats", end: false },
   { to: "/awards", label: "Awards", end: false },
+  { to: "/2027-vault", label: "2027 Vault", end: false },
   { to: "/suggest", label: "Suggest", end: false },
   { to: "/about", label: "About", end: false },
 ];
@@ -68,11 +68,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <nav className="footer-links" aria-label="Footer navigation">
             <NavLink to="/" end>Home</NavLink>
             <span className="footer-sep" aria-hidden="true">·</span>
-            <NavLink to="/2027-vault">2027 Vault</NavLink>
-            <span className="footer-sep" aria-hidden="true">·</span>
             <NavLink to="/stats">Stats</NavLink>
             <span className="footer-sep" aria-hidden="true">·</span>
             <NavLink to="/awards">Awards</NavLink>
+            <span className="footer-sep" aria-hidden="true">·</span>
+            <NavLink to="/2027-vault">2027 Vault</NavLink>
             <span className="footer-sep" aria-hidden="true">·</span>
             <NavLink to="/suggest">Suggest</NavLink>
             <span className="footer-sep" aria-hidden="true">·</span>
