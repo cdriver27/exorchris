@@ -1,4 +1,5 @@
 import type { PosterMatch } from "../../shared/types";
+import { HttpError } from "./http";
 
 type Query = {
   term: string;
@@ -13,12 +14,13 @@ const UA = "Exorchris/1.0 (personal horror ledger)";
 
 const OVERRIDES: Record<string, Query> = {
   "saw 1": { term: "Saw", year: 2004, exact: ["saw"], yearLock: true },
+  "wallace and gromit curse of the were-rabbit": { term: "Wallace & Gromit: The Curse of the Were-Rabbit", year: 2005, yearLock: true },
   it: { term: "It", year: 2017, exact: ["it"], yearLock: true },
   "it: chapter 2": { term: "It Chapter Two", year: 2019, exact: ["it chapter two", "it chapter 2"] },
   host: { term: "Host", year: 2020, exact: ["host"], yearLock: true, wiki: "Host (film)" },
   fnaf: { term: "Five Nights at Freddy's", year: 2023, wiki: "Five Nights at Freddy's (film)" },
   "evil dead 2013": { term: "Evil Dead", year: 2013, exact: ["evil dead"], yearLock: true },
-  "evil dead (1981)": { term: "The Evil Dead", year: 1981, exact: ["the evil dead"], yearLock: true },
+  "evil dead (1981)": { term: "The Evil Dead", year: 1983, exact: ["the evil dead"], yearLock: true },
   "evil dead 2 (1987)": { term: "Evil Dead II", year: 1987, exact: ["evil dead ii", "evil dead 2"] },
   x: { term: "X", year: 2022, exact: ["x"], yearLock: true, wiki: "X (2022 film)" },
   creep: { term: "Creep", year: 2014, exact: ["creep"], yearLock: true },
@@ -44,7 +46,7 @@ const OVERRIDES: Record<string, Query> = {
   "scooby doo (2002)": { term: "Scooby-Doo", year: 2002, exact: ["scooby doo"] },
   "hell house llc 2": { term: "Hell House LLC II: The Abaddon Hotel", year: 2018 },
   "the mothman project": { term: "The Mothman Prophecies", year: 2002, wiki: "The Mothman Prophecies (film)" },
-  "the mummy (2026)": { term: "The Mummy", year: 2026, minYear: 2025, exact: ["the mummy", "lee cronin s the mummy"] },
+  "the mummy (2026)": { term: "Lee Cronin's The Mummy", year: 2026, minYear: 2025, exact: ["the mummy", "lee cronin s the mummy"] },
   "resident evil (2026)": { term: "Resident Evil", year: 2026, minYear: 2025 },
   clayface: { term: "Clayface", year: 2026, minYear: 2025, exact: ["clayface"] },
   "hokum (2026)": { term: "Hokum", year: 2026, minYear: 2024, exact: ["hokum"] },
@@ -287,7 +289,7 @@ type TmdbMovie = {
   adult?: boolean;
 };
 
-async function searchTmdb(query: Query, rawKey: string): Promise<PosterMatch[]> {
+async function searchTmdb(query: Query, rawKey: string, reportErrors = false): Promise<PosterMatch[]> {
   const key = rawKey.trim();
   if (!key) return [];
 
@@ -380,9 +382,24 @@ async function searchTmdb(query: Query, rawKey: string): Promise<PosterMatch[]> 
       }
     }
     return candidates.map((candidate) => candidate.match);
-  } catch {
+  } catch (error) {
+    if (reportErrors) {
+      const message = error instanceof Error ? error.message : "";
+      if (message === "lookup 401" || message === "lookup 403") {
+        throw new HttpError(502, "TMDB rejected TMDB_API_KEY.");
+      }
+      if (message === "lookup 429") {
+        throw new HttpError(502, "TMDB is receiving too many requests. Try again shortly.");
+      }
+      throw new HttpError(502, "TMDB could not be reached. Try again.");
+    }
     return [];
   }
+}
+
+export async function findTmdbPoster(rawTitle: string, tmdbApiKey: string): Promise<PosterMatch | null> {
+  const matches = await searchTmdb(resolveQuery(rawTitle), tmdbApiKey, true);
+  return matches[0] ?? null;
 }
 
 export async function findPosters(rawTitle: string, tmdbApiKey?: string): Promise<PosterMatch[]> {

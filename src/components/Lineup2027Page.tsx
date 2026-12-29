@@ -75,6 +75,12 @@ export function Lineup2027Page() {
     void reload();
   }, [reload]);
 
+  useEffect(() => {
+    const onRefresh = () => { void reload(); };
+    window.addEventListener("exorchris:posters-refreshed", onRefresh);
+    return () => window.removeEventListener("exorchris:posters-refreshed", onRefresh);
+  }, [reload]);
+
   const openItem = items?.find((item) => item.id === openId) ?? null;
 
   async function handleCreate(input: LineupInput) {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Movie } from "../../shared/types";
-import { deleteSuggestion, dismissSuggestion, promoteSuggestion } from "../api";
+import { deleteSuggestion, dismissSuggestion, promoteSuggestion, refreshTmdbPostersBatch } from "../api";
 import { useAdmin, useMovies, useSuggestions } from "../state";
 
 type MissingKind = "poster" | "score" | "description" | "runtime";
@@ -51,7 +51,11 @@ function TrashIcon() {
 
 export function AdminTodoBell() {
   const admin = useAdmin();
-  const { movies } = useMovies();
+  const { movies, reload: reloadMovies } = useMovies();
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshStatus, setRefreshStatus] = useState<string | null>(null);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const refreshingRef = useRef(false);
   const {
     suggestions,
     reload: reloadSuggestions,
@@ -150,6 +154,52 @@ export function AdminTodoBell() {
         : movieTodos.filter((item) => item.missing.includes(tab));
 
   const visibleSuggestions = tab === "all" || tab === "suggestions" ? notifSuggestions : [];
+
+  async function handleRefreshPosters() {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
+    setRefreshing(true);
+    setRefreshError(null);
+    setRefreshStatus("Refreshing…");
+    let updated = 0;
+    let skippedCustom = 0;
+    let unchanged = 0;
+    try {
+      const targets = ["movies", "lineup"] as const;
+      for (const target of targets) {
+        let offset = 0;
+        while (true) {
+          const result = await refreshTmdbPostersBatch({ target, offset, limit: 8 });
+          updated += result.updated;
+          skippedCustom += result.skippedCustom;
+          unchanged += result.unchanged;
+          const done = offset + result.processed;
+          const label = target === "movies" ? "Refreshing" : "Refreshing 2027 Vault";
+          setRefreshStatus(`${label} ${done} / ${result.total}…`);
+          if (result.nextOffset === null) break;
+          if (!Number.isSafeInteger(result.nextOffset) || result.nextOffset <= offset) {
+            throw new Error("Poster refresh stopped unexpectedly.");
+          }
+          offset = result.nextOffset;
+        }
+      }
+      const summary = [`Updated ${updated} ${updated === 1 ? "poster" : "posters"}`];
+      if (skippedCustom > 0) summary.push(`${skippedCustom} custom kept`);
+      if (unchanged > 0) summary.push(`${unchanged} unchanged`);
+      setRefreshStatus(summary.join(" · "));
+    } catch (cause) {
+      setRefreshStatus(updated > 0 ? `Stopped after updating ${updated} ${updated === 1 ? "poster" : "posters"}.` : null);
+      setRefreshError(cause instanceof Error ? cause.message : "Could not refresh posters.");
+    } finally {
+      try {
+        await reloadMovies();
+        window.dispatchEvent(new Event("exorchris:posters-refreshed"));
+      } finally {
+        refreshingRef.current = false;
+        setRefreshing(false);
+      }
+    }
+  }
 
   function openMovieEdit(movieId: number) {
     setOpen(false);
@@ -345,6 +395,19 @@ export function AdminTodoBell() {
                 ))}
               </>
             )}
+          </div>
+          <div className="todo-footer">
+            <button
+              type="button"
+              className="todo-signout todo-refresh"
+              disabled={refreshing}
+              title="Refresh posters from TMDB"
+              onClick={() => void handleRefreshPosters()}
+            >
+              Refresh posters
+            </button>
+            {refreshStatus ? <span className="todo-refresh-status" role="status">{refreshStatus}</span> : null}
+            {refreshError ? <span className="todo-refresh-error" role="alert">{refreshError}</span> : null}
           </div>
         </div>
       ) : null}

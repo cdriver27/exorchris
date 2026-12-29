@@ -77,6 +77,28 @@ export async function lookupPoster(title: string): Promise<{ best: PosterMatch |
   return parse(response);
 }
 
+export type PosterRefreshResult = {
+  total: number;
+  processed: number;
+  nextOffset: number | null;
+  updated: number;
+  skippedCustom: number;
+  unchanged: number;
+};
+
+export async function refreshTmdbPostersBatch(params: {
+  target: "movies" | "lineup";
+  offset: number;
+  limit?: number;
+}): Promise<PosterRefreshResult> {
+  const response = await fetch("/api/posters/refresh-tmdb", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ...params, limit: params.limit ?? 8 }),
+  });
+  return parse<PosterRefreshResult>(response);
+}
+
 export async function fetchSession(): Promise<{ unlocked: boolean; configured: boolean }> {
   const response = await fetch("/api/admin/session");
   return parse(response);
