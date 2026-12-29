@@ -11,6 +11,7 @@ import { MovieSheet } from "./MovieSheet";
 
 type SortKey = "rank" | "chrono" | "title";
 type ViewKey = "grid" | "list";
+type SortDir = "asc" | "desc";
 
 const SORT_LABELS: Record<SortKey, string> = {
   rank: "Rating",
@@ -18,15 +19,24 @@ const SORT_LABELS: Record<SortKey, string> = {
   title: "Title",
 };
 
+const DEFAULT_SORT_DIR: Record<SortKey, SortDir> = {
+  rank: "desc",
+  chrono: "asc",
+  title: "asc",
+};
+
 function readFilters() {
   const params = new URLSearchParams(window.location.search);
   const year = params.get("year");
   const sort = params.get("sort");
   const view = params.get("view");
+  const dir = params.get("dir");
+  const sortKey: SortKey = sort === "chrono" || sort === "title" ? sort : "rank";
   return {
     query: params.get("q") ?? "",
     year: year && /^\d{4}$/.test(year) ? Number(year) : ("all" as const),
-    sort: sort === "chrono" || sort === "title" ? sort : ("rank" as SortKey),
+    sort: sortKey,
+    sortDir: dir === "asc" || dir === "desc" ? (dir as SortDir) : DEFAULT_SORT_DIR[sortKey],
     view: view === "list" ? ("list" as ViewKey) : ("grid" as ViewKey),
   };
 }
@@ -39,6 +49,7 @@ export function HomePage() {
   const [query, setQuery] = useState(initial.query);
   const [year, setYear] = useState<number | "all">(initial.year);
   const [sort, setSort] = useState<SortKey>(initial.sort);
+  const [sortDir, setSortDir] = useState<SortDir>(initial.sortDir);
   const [view, setView] = useState<ViewKey>(initial.view);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(Boolean(initial.query));
@@ -60,11 +71,12 @@ export function HomePage() {
     if (query) params.set("q", query);
     if (year !== "all") params.set("year", String(year));
     if (sort !== "rank") params.set("sort", sort);
+    if (sortDir !== DEFAULT_SORT_DIR[sort]) params.set("dir", sortDir);
     if (view !== "list") params.delete("view");
     else params.set("view", view);
     const search = params.toString();
     window.history.replaceState(null, "", search ? `/?${search}` : "/");
-  }, [query, sort, view, year]);
+  }, [query, sort, sortDir, view, year]);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -113,14 +125,21 @@ export function HomePage() {
     });
     const copy = [...list];
     copy.sort((a, b) => {
-      if (sort === "chrono") return a.watchYear - b.watchYear || a.octoberDay - b.octoberDay;
-      if (sort === "title") return titleSortKey(a.title).localeCompare(titleSortKey(b.title));
-      return b.rating - a.rating || a.rank - b.rank;
+      const byDate = a.watchYear - b.watchYear || a.octoberDay - b.octoberDay;
+      const byTitle = titleSortKey(a.title).localeCompare(titleSortKey(b.title));
+      let result: number;
+      if (sort === "chrono") result = byDate;
+      else if (sort === "title") result = byTitle;
+      else result = b.rating - a.rating || a.rank - b.rank;
+      result = result || byDate || byTitle || a.id - b.id;
+      return sortDir === DEFAULT_SORT_DIR[sort] ? result : -result;
     });
     return copy;
-  }, [movies, query, sort, year]);
+  }, [movies, query, sort, sortDir, year]);
 
-  const hasActiveFilters = year !== "all" || sort !== "rank" || view !== "grid";
+  const sortChanged = sort !== "rank" || sortDir !== DEFAULT_SORT_DIR[sort];
+  const sortArrow = sortDir === "asc" ? "↑" : "↓";
+  const hasActiveFilters = year !== "all" || sortChanged || view !== "grid";
   const openMovie = movies?.find((movie) => movie.id === openId) ?? null;
 
   async function saveNew(input: MovieInput) {
@@ -230,9 +249,16 @@ export function HomePage() {
               {year} ×
             </button>
           ) : null}
-          {sort !== "rank" ? (
-            <button type="button" className="flat-tag" onClick={() => setSort("rank")}>
-              Sort: {SORT_LABELS[sort]} ×
+          {sortChanged ? (
+            <button
+              type="button"
+              className="flat-tag"
+              onClick={() => {
+                setSort("rank");
+                setSortDir(DEFAULT_SORT_DIR.rank);
+              }}
+            >
+              Sort: {SORT_LABELS[sort]} {sortArrow} ×
             </button>
           ) : null}
           {view !== "grid" ? (
@@ -279,9 +305,19 @@ export function HomePage() {
                       key={key}
                       type="button"
                       className={sort === key ? "seg-rect-btn on" : "seg-rect-btn"}
-                      onClick={() => setSort(key)}
+                      aria-pressed={sort === key}
+                      title={sort === key ? "Reverse sort order" : undefined}
+                      onClick={() => {
+                        if (sort === key) {
+                          setSortDir((dir) => (dir === "asc" ? "desc" : "asc"));
+                        } else {
+                          setSort(key);
+                          setSortDir(DEFAULT_SORT_DIR[key]);
+                        }
+                      }}
                     >
                       {SORT_LABELS[key]}
+                      {sort === key ? <span className="sort-arrow">{sortArrow}</span> : null}
                     </button>
                   ))}
                 </div>
@@ -341,6 +377,7 @@ export function HomePage() {
                     onClick={() => {
                       setYear("all");
                       setSort("rank");
+                      setSortDir(DEFAULT_SORT_DIR.rank);
                       setView("grid");
                     }}
                   >

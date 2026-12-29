@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, DragEvent, FormEvent } from "react";
 import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import type { LineupInput, LineupItem, PosterMatch } from "../../shared/types";
 import {
@@ -111,6 +112,11 @@ export function Lineup2027Page() {
           </button>
         ) : null}
       </div>
+
+      <p className="lineup-suggest-cta">
+        Want me to watch a movie you love?{" "}
+        <Link to="/suggest">Suggest one here.</Link>
+      </p>
 
       {error ? <p className="form-error">{error}</p> : null}
       {!items && !error ? <p className="lede">Loading…</p> : null}

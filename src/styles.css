@@ -1059,6 +1059,10 @@ body {
   color: #ffffff;
   font-weight: 600;
 }
+.sort-arrow {
+  margin-left: 5px;
+  font-weight: 400;
+}
 .year-list {
   display: flex;
   flex-direction: column;
@@ -3878,9 +3882,27 @@ body,
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 24px;
+  margin-bottom: 14px;
   padding-bottom: 14px;
   border-bottom: 1px solid #24242d;
+}
+.lineup-suggest-cta {
+  margin: 0 0 24px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: #9a9aa8;
+}
+.lineup-suggest-cta a {
+  color: #9086c1;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(144, 134, 193, 0.55);
+  transition: color 140ms ease, text-decoration-color 140ms ease;
+}
+.lineup-suggest-cta a:hover {
+  color: #ece7dc;
+  text-decoration-color: #ece7dc;
 }
 .lineup-title {
   margin: 0;
