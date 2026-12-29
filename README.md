@@ -36,7 +36,7 @@ On macOS or Linux, copy the example file with `cp .dev.vars.example .dev.vars`. 
 
 The lock in the header asks for `ADMIN_PASSCODE`. The server compares it in constant time and sets an `HttpOnly` `SameSite=Lax` cookie signed with HMAC-SHA256 and `SESSION_SECRET`. Locking the ledger retires that signature, so an old cookie cannot keep editing. Viewers never need that cookie.
 
-While unlocked you can add a film, revise or delete one from its poster sheet, and edit the About page. “Find poster & runtime” asks iTunes and Wikipedia. If nothing turns up, leave the poster blank and the card stays typographic.
+While unlocked you can add a film, revise or delete one from its poster sheet, and edit the About page. “Find poster & runtime” puts TMDB first when the optional `TMDB_API_KEY` is set in Cloudflare Pages settings (either a v3 API key or a v4 read access token), with iTunes and Wikipedia as fallbacks. If nothing turns up, leave the poster blank and the card stays typographic.
 
 ## Cloudflare Pages + D1
 

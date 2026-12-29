@@ -5,6 +5,7 @@ export interface Env {
   DB: D1Database;
   ADMIN_PASSCODE?: string;
   SESSION_SECRET?: string;
+  TMDB_API_KEY?: string;
 }
 
 type MovieRow = {

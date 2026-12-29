@@ -31,7 +31,7 @@ export type PosterMatch = {
   year: number | null;
   runtimeMinutes: number | null;
   posterUrl: string | null;
-  source: "itunes" | "wikipedia";
+  source: "tmdb" | "itunes" | "wikipedia";
 };
 
 export type Suggestion = {

@@ -15,7 +15,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       ? (body as { title: string }).title.trim()
       : "";
     if (title.length < 1 || title.length > 180) throw new HttpError(400, "Enter a title to search.");
-    const matches = await findPosters(title);
+    const matches = await findPosters(title, context.env.TMDB_API_KEY);
     return json({
       best: matches[0] ?? null,
       alternatives: matches.slice(1),

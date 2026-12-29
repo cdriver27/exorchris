@@ -275,10 +275,105 @@ async function searchWikipedia(query: Query): Promise<PosterMatch | null> {
   }
 }
 
-export async function findPosters(rawTitle: string): Promise<PosterMatch[]> {
+type TmdbMovie = {
+  id?: number;
+  title?: string;
+  original_title?: string;
+  release_date?: string;
+  poster_path?: string | null;
+  adult?: boolean;
+};
+
+async function searchTmdb(query: Query, rawKey: string): Promise<PosterMatch[]> {
+  const key = rawKey.trim();
+  if (!key) return [];
+
+  const bearer = key.includes(".") || key.length > 64;
+  async function request(path: string, params: Record<string, string> = {}): Promise<unknown> {
+    const url = new URL("https://api.themoviedb.org/3" + path);
+    for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
+    if (!bearer) url.searchParams.set("api_key", key);
+    const headers: Record<string, string> = { "user-agent": UA, accept: "application/json" };
+    if (bearer) headers.authorization = "Bearer " + key;
+    const response = await fetch(url.toString(), {
+      headers,
+      redirect: "manual",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) throw new Error("lookup " + response.status);
+    return response.json();
+  }
+
+  async function search(withYear: boolean): Promise<Array<{ id: number; score: number; match: PosterMatch }>> {
+    const params: Record<string, string> = {
+      query: query.term,
+      include_adult: "false",
+      language: "en-US",
+    };
+    if (withYear && query.year != null) params.primary_release_year = String(query.year);
+    const data = (await request("/search/movie", params)) as { results?: TmdbMovie[] };
+    const candidates: Array<{ id: number; score: number; match: PosterMatch }> = [];
+    const seen = new Set<number>();
+    for (const item of Array.isArray(data?.results) ? data.results : []) {
+      if (!item || typeof item.id !== "number" || typeof item.title !== "string" || !item.title) continue;
+      if (item.adult || seen.has(item.id)) continue;
+      if (typeof item.poster_path !== "string" || !item.poster_path.startsWith("/")) continue;
+      const year = yearOf(typeof item.release_date === "string" ? item.release_date : undefined);
+      const titles = [item.title];
+      if (typeof item.original_title === "string" && item.original_title && item.original_title !== item.title) {
+        titles.push(item.original_title);
+      }
+      const scores = titles
+        .map((title) => ({ title, score: scoreTitle(title, year, query) }))
+        .filter(({ title, score }) => acceptable(title, year, query, score))
+        .map(({ score }) => score);
+      if (scores.length === 0) continue;
+      seen.add(item.id);
+      candidates.push({
+        id: item.id,
+        score: Math.max(...scores),
+        match: {
+          title: item.title,
+          year,
+          runtimeMinutes: null,
+          posterUrl: "https://image.tmdb.org/t/p/w780" + item.poster_path,
+          source: "tmdb",
+        },
+      });
+    }
+    return candidates.sort((a, b) => b.score - a.score);
+  }
+
+  try {
+    let candidates = await search(query.year != null);
+    if (query.year != null && candidates.length === 0) candidates = await search(false);
+    candidates = candidates.slice(0, 5);
+    const top = candidates[0];
+    if (top) {
+      try {
+        const details = (await request("/movie/" + top.id, { language: "en-US" })) as { runtime?: number | null };
+        const runtime = details?.runtime;
+        if (typeof runtime === "number" && Number.isInteger(runtime) && runtime >= 1 && runtime <= 600) {
+          top.match.runtimeMinutes = runtime;
+        }
+      } catch {
+        // Keep the poster if runtime is unavailable.
+      }
+    }
+    return candidates.map((candidate) => candidate.match);
+  } catch {
+    return [];
+  }
+}
+
+export async function findPosters(rawTitle: string, tmdbApiKey?: string): Promise<PosterMatch[]> {
   const query = resolveQuery(rawTitle);
-  const [itunes, wiki] = await Promise.all([searchItunes(query), searchWikipedia(query)]);
-  const all = [...(wiki ? [wiki] : []), ...itunes];
+  const [tmdb, itunes, wiki] = await Promise.all([
+    tmdbApiKey?.trim() ? searchTmdb(query, tmdbApiKey) : Promise.resolve([]),
+    searchItunes(query),
+    searchWikipedia(query),
+  ]);
+  const all = [...tmdb, ...(wiki ? [wiki] : []), ...itunes];
   const seen = new Set<string>();
   const unique: PosterMatch[] = [];
   for (const match of all) {
