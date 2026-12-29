@@ -279,8 +279,11 @@ type TmdbMovie = {
   id?: number;
   title?: string;
   original_title?: string;
+  original_language?: string;
   release_date?: string;
   poster_path?: string | null;
+  vote_count?: number;
+  popularity?: number;
   adult?: boolean;
 };
 
@@ -304,7 +307,9 @@ async function searchTmdb(query: Query, rawKey: string): Promise<PosterMatch[]> 
     return response.json();
   }
 
-  async function search(withYear: boolean): Promise<Array<{ id: number; score: number; match: PosterMatch }>> {
+  type Candidate = { id: number; score: number; votes: number; popularity: number; match: PosterMatch };
+
+  async function search(withYear: boolean): Promise<Candidate[]> {
     const params: Record<string, string> = {
       query: query.term,
       include_adult: "false",
@@ -312,7 +317,7 @@ async function searchTmdb(query: Query, rawKey: string): Promise<PosterMatch[]> 
     };
     if (withYear && query.year != null) params.primary_release_year = String(query.year);
     const data = (await request("/search/movie", params)) as { results?: TmdbMovie[] };
-    const candidates: Array<{ id: number; score: number; match: PosterMatch }> = [];
+    const candidates: Candidate[] = [];
     const seen = new Set<number>();
     for (const item of Array.isArray(data?.results) ? data.results : []) {
       if (!item || typeof item.id !== "number" || typeof item.title !== "string" || !item.title) continue;
@@ -329,9 +334,15 @@ async function searchTmdb(query: Query, rawKey: string): Promise<PosterMatch[]> 
         .map(({ score }) => score);
       if (scores.length === 0) continue;
       seen.add(item.id);
+      const votes = typeof item.vote_count === "number" && Number.isFinite(item.vote_count) ? item.vote_count : 0;
+      const popularity = typeof item.popularity === "number" && Number.isFinite(item.popularity) ? item.popularity : 0;
+      const popularityBoost = Math.min(35, Math.log10(votes + 1) * 9);
+      const langBoost = item.original_language === "en" ? 6 : 0;
       candidates.push({
         id: item.id,
-        score: Math.max(...scores),
+        score: Math.max(...scores) + popularityBoost + langBoost,
+        votes,
+        popularity,
         match: {
           title: item.title,
           year,
@@ -341,13 +352,21 @@ async function searchTmdb(query: Query, rawKey: string): Promise<PosterMatch[]> 
         },
       });
     }
-    return candidates.sort((a, b) => b.score - a.score);
+    return candidates;
   }
 
   try {
-    let candidates = await search(query.year != null);
-    if (query.year != null && candidates.length === 0) candidates = await search(false);
-    candidates = candidates.slice(0, 5);
+    const batches = query.year != null ? await Promise.all([search(false), search(true)]) : [await search(false)];
+    const byId = new Map<number, Candidate>();
+    for (const batch of batches) {
+      for (const candidate of batch) {
+        const existing = byId.get(candidate.id);
+        if (!existing || candidate.score > existing.score) byId.set(candidate.id, candidate);
+      }
+    }
+    const candidates = Array.from(byId.values())
+      .sort((a, b) => b.score - a.score || b.votes - a.votes || b.popularity - a.popularity)
+      .slice(0, 5);
     const top = candidates[0];
     if (top) {
       try {
